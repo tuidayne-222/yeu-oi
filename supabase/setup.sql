@@ -264,3 +264,8 @@ create policy yeuoi_push_sel on public.push_subs for select to authenticated usi
 create policy yeuoi_push_ins on public.push_subs for insert to authenticated with check (user_id = auth.uid() and slot = my_slot(couple_id));
 create policy yeuoi_push_upd on public.push_subs for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid() and slot = my_slot(couple_id));
 create policy yeuoi_push_del on public.push_subs for delete to authenticated using (user_id = auth.uid());
+
+-- Khoá bí mật của app (khoá VAPID do Edge Function tự tạo). Chỉ service role đọc được.
+create table if not exists public.app_secrets(name text primary key, value text not null);
+alter table public.app_secrets enable row level security;
+revoke all on public.app_secrets from anon, authenticated;

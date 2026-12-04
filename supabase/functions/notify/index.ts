@@ -1,5 +1,5 @@
 // Yêu ơi – Edge Function "notify": gửi thông báo đẩy tin nhắn mới tới điện thoại người kia.
-// Secrets cần đặt: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY. (SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY có sẵn.)
+// Khoá VAPID do hàm tự tạo lần đầu và cất trong bảng app_secrets (chỉ service role đọc được) – không cần đặt secret thủ công.
 import webpush from "npm:web-push@3.6.7";
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
@@ -10,14 +10,31 @@ const cors = {
 };
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
+async function vapid(admin: ReturnType<typeof createClient>) {
+  const read = async () => {
+    const { data } = await admin.from("app_secrets").select("name,value").in("name", ["vapid_public", "vapid_private"]);
+    const m = Object.fromEntries((data ?? []).map((r) => [r.name, r.value]));
+    return m.vapid_public && m.vapid_private ? { publicKey: m.vapid_public as string, privateKey: m.vapid_private as string } : null;
+  };
+  let k = await read();
+  if (!k) {
+    const g = webpush.generateVAPIDKeys();
+    await admin.from("app_secrets").upsert([{ name: "vapid_public", value: g.publicKey }, { name: "vapid_private", value: g.privateKey }], { onConflict: "name", ignoreDuplicates: true });
+    k = await read();
+  }
+  return k!;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
-    const { note_id } = await req.json();
-    if (!note_id) return json({ error: "note_id required" }, 400);
+    const body = await req.json().catch(() => ({}));
     const url = Deno.env.get("SUPABASE_URL")!;
     const anon = Deno.env.get("SUPABASE_ANON_KEY")!;
     const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    if (body.action === "key") return json({ publicKey: (await vapid(createClient(url, service))).publicKey });
+    const { note_id } = body;
+    if (!note_id) return json({ error: "note_id required" }, 400);
     const authz = req.headers.get("Authorization") ?? "";
     const asUser = createClient(url, anon, { global: { headers: { Authorization: authz } } });
     const { data: { user } } = await asUser.auth.getUser(authz.replace(/^Bearer\s+/i, ""));
@@ -34,7 +51,8 @@ Deno.serve(async (req) => {
     const target = note.slot === "p1" ? "p2" : "p1";
     const { data: subs } = await admin.from("push_subs").select("endpoint,p256dh,auth").eq("couple_id", note.couple_id).eq("slot", target);
 
-    webpush.setVapidDetails("https://tuidayne-222.github.io/yeu-oi/", Deno.env.get("VAPID_PUBLIC_KEY")!, Deno.env.get("VAPID_PRIVATE_KEY")!);
+    const keys = await vapid(admin);
+    webpush.setVapidDetails("https://tuidayne-222.github.io/yeu-oi/", keys.publicKey, keys.privateKey);
     const payload = JSON.stringify({
       title: (sender.name || "Người ấy") + " nhắn cho bạn",
       body: String(note.text).slice(0, 180),

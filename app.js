@@ -226,7 +226,6 @@ $('lbClose').addEventListener('click', () => $('lb').close());
 
 /* ---------- notes ---------- */
 /* ---------- thông báo đẩy (Web Push) ---------- */
-const VAPID_PUB = 'BNL_3w4YOHA0TG2Jr1S3kiqqhsICFyv2A2BBRz4FKqcDkGvPgNJbCXbYaAibPZxqhPHWGVscEkyza4D1PAWJMIc';
 const b64u = s => { const p = '='.repeat((4 - s.length % 4) % 4), b = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, c => c.charCodeAt(0)); };
 const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent);
 const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
@@ -251,7 +250,12 @@ async function enablePush() {
     const perm = await Notification.requestPermission();
     if (perm !== 'granted') { toast('Chưa được cấp quyền thông báo'); renderPushCard(); return; }
     const reg = await navigator.serviceWorker.ready;
-    const sub = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(VAPID_PUB) });
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) {
+      const { data: k, error: ke } = await sb.functions.invoke('notify', { body: { action: 'key' } });
+      if (ke || !k || !k.publicKey) throw new Error('Máy chủ thông báo chưa sẵn sàng');
+      sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(k.publicKey) });
+    }
     const j = sub.toJSON();
     const { error } = await sb.from('push_subs').upsert({ endpoint: j.endpoint, couple_id: couple.id, slot: me, p256dh: j.keys.p256dh, auth: j.keys.auth }, { onConflict: 'endpoint' });
     if (error) throw error;
