@@ -220,7 +220,10 @@ on conflict (id) do nothing;
 
 drop policy if exists yeuoi_photos_ins on storage.objects;
 drop policy if exists yeuoi_photos_del on storage.objects;
+drop policy if exists yeuoi_photos_sel on storage.objects;
 create policy yeuoi_photos_ins on storage.objects for insert to authenticated
   with check (bucket_id = 'photos' and public.is_member(nullif((storage.foldername(name))[1],'')::uuid));
+create policy yeuoi_photos_sel on storage.objects for select to authenticated
+  using (bucket_id = 'photos' and public.is_member(nullif((storage.foldername(name))[1],'')::uuid));
 create policy yeuoi_photos_del on storage.objects for delete to authenticated
   using (bucket_id = 'photos' and public.is_member(nullif((storage.foldername(name))[1],'')::uuid));
