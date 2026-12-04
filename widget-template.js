@@ -127,7 +127,14 @@ function person(stack, p, img, isPet, sz, nameSize, showMood) {
 const fam = config.widgetFamily || "large";
 const SIZES = { small: [170, 170], medium: [364, 170], large: [364, 382] };
 const [W, H] = SIZES[fam] || SIZES.medium;
-const d = await loadData();
+const live = await loadData();
+// Ảnh nền và ảnh đại diện: ưu tiên dữ liệu mới nhất từ app, nếu chưa có thì dùng ảnh đã gắn lúc sao chép code
+const d = live && live.start_date ? {
+  ...live,
+  bg: live.bg || FALLBACK.bg,
+  p1: { ...(FALLBACK.p1 || {}), ...Object.fromEntries(Object.entries(live.p1 || {}).filter(([, v]) => v != null && v !== "")) },
+  p2: { ...(FALLBACK.p2 || {}), ...Object.fromEntries(Object.entries(live.p2 || {}).filter(([, v]) => v != null && v !== "")) }
+} : live;
 const w = new ListWidget();
 w.url = APP_URL;
 const tm = today(); tm.setDate(tm.getDate() + 1); w.refreshAfterDate = new Date(Math.min(tm.getTime(), Date.now() + 30 * 60 * 1000));

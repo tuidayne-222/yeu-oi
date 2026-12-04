@@ -274,7 +274,8 @@ fetch('widget-template.js').then(r => r.ok ? r.text() : '').then(t => { widgetTp
 function widgetScript() {
   if (!widgetTpl || !couple?.code) return '';
   const { url, key } = getCfg();
-  const fb = { start_date: couple.start_date || null, p1: { name: prof.p1?.name || '' }, p2: { name: prof.p2?.name || '' } };
+  const pp = s => ({ name: prof[s]?.name || '', gender: genderOf(s), avatar: okPath(prof[s]?.avatar) ? prof[s].avatar : null });
+  const fb = { start_date: couple.start_date || null, bg: okPath(couple.bg) ? couple.bg : null, p1: pp('p1'), p2: pp('p2') };
   const q = s => JSON.stringify(String(s)).slice(1, -1);
   return widgetTpl.replace('__URL__', q(url)).replace('__KEY__', q(key)).replace('__CODE__', q(couple.code))
     .replace('__APP__', q(location.origin + location.pathname)).replace('__FALLBACK__', JSON.stringify(fb));
