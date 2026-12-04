@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>HasRemovalPasscode</key>
+	<false/>
 	<key>PayloadContent</key>
 	<array>
 		<dict>
@@ -153,42 +155,42 @@
 			h8E4hyE7xjkMxjkM2THOYTDOYciOcQ6DcQ5DdoxzGIxzGLJjnMNg
 			nMOQHeMcBuMchuwY5zAcyv8DBSEz95Kw0ZAAAAAASUVORK5CYII=
 			</data>
-			<key>IgnoreManifestScope</key>
-			<false/>
 			<key>IsRemovable</key>
 			<true/>
 			<key>Label</key>
 			<string>Yêu ơi</string>
+			<key>PayloadDescription</key>
+			<string>Web Clip Yeu oi</string>
 			<key>PayloadDisplayName</key>
-			<string>Yêu ơi</string>
+			<string>Web Clip (Yeu oi)</string>
 			<key>PayloadIdentifier</key>
-			<string>io.github.tuidayne-222.yeuoi.webclip</string>
+			<string>com.yeuoi.webclip.CBAD7BF5-B449-42DC-91EB-3126A8D0C8C1</string>
 			<key>PayloadType</key>
 			<string>com.apple.webClip.managed</string>
 			<key>PayloadUUID</key>
-			<string>E9A79C65-EC89-44F0-B3D0-649200C9E8B5</string>
+			<string>9F5B9C61-D761-4333-AF97-DBEEF6897244</string>
 			<key>PayloadVersion</key>
 			<integer>1</integer>
 			<key>Precomposed</key>
-			<true/>
+			<false/>
 			<key>URL</key>
 			<string>https://tuidayne-222.github.io/yeu-oi/</string>
 		</dict>
 	</array>
 	<key>PayloadDescription</key>
-	<string>Thêm app Yêu ơi lên màn hình chính, mở toàn màn hình như app thật.</string>
+	<string>Them app Yeu oi len man hinh chinh</string>
 	<key>PayloadDisplayName</key>
-	<string>Yêu ơi – Đếm ngày yêu</string>
+	<string>Yeu oi</string>
 	<key>PayloadIdentifier</key>
-	<string>io.github.tuidayne-222.yeuoi</string>
+	<string>com.yeuoi.profile</string>
 	<key>PayloadOrganization</key>
-	<string>Yêu ơi</string>
+	<string>Yeu oi</string>
 	<key>PayloadRemovalDisallowed</key>
 	<false/>
 	<key>PayloadType</key>
 	<string>Configuration</string>
 	<key>PayloadUUID</key>
-	<string>1A6445BF-2AA7-4B1B-AA18-D959490E1462</string>
+	<string>23F0AA04-3D89-4095-A4E8-CF93CA891ED5</string>
 	<key>PayloadVersion</key>
 	<integer>1</integer>
 </dict>
