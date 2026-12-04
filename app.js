@@ -38,7 +38,9 @@ const fail = e => { console.error(e); toast(errText(e)); };
 /* ---------- names / pets ---------- */
 const nameOf = s => prof[s]?.name || (s === 'p1' ? 'Anh' : 'Em');
 const genderOf = s => { const g = prof[s]?.gender; return g === 'nam' || g === 'nu' ? g : (s === 'p1' ? 'nam' : 'nu'); };
-const pet = s => genderOf(s) === 'nam' ? 'capy' : 'cat';
+const AV_PRESETS = [['capy','Capybara'],['cat','Mèo'],['bunny','Thỏ'],['bear','Gấu'],['dog','Cún'],['chick','Gà con']];
+const presetOf = s => { const v = prof[s]?.avatar; const k = typeof v === 'string' && v.startsWith('preset:') ? v.slice(7) : null; return AV_PRESETS.some(p => p[0] === k) ? k : null; };
+const pet = s => presetOf(s) || (genderOf(s) === 'nam' ? 'capy' : 'cat');
 const petSvg = (s, cls = '') => `<svg class="${cls}" viewBox="0 0 120 110"><use href="#${pet(s)}"/></svg>`;
 const imgUrl = p => okPath(p) ? sb.storage.from('photos').getPublicUrl(p).data.publicUrl : '';
 const avHtml = s => { const u = imgUrl(prof[s]?.avatar); return u ? `<img src="${esc(u)}" alt="${esc(nameOf(s))}">` + petSvg(s, 'pet') : petSvg(s, 'mas'); };
@@ -274,7 +276,7 @@ fetch('widget-loader.js').then(r => r.ok ? r.text() : '').then(t => { widgetTpl 
 function widgetScript() {
   if (!widgetTpl || !couple?.code) return '';
   const { url, key } = getCfg();
-  const pp = s => ({ name: prof[s]?.name || '', gender: genderOf(s), avatar: okPath(prof[s]?.avatar) ? prof[s].avatar : null });
+  const pp = s => ({ name: prof[s]?.name || '', gender: genderOf(s), avatar: okPath(prof[s]?.avatar) || presetOf(s) ? prof[s].avatar : null });
   const fb = { start_date: couple.start_date || null, bg: okPath(couple.bg) ? couple.bg : null, p1: pp('p1'), p2: pp('p2') };
   const cfg = { url, key, code: couple.code, app: location.origin + location.pathname.replace(/[^/]*$/, ''), fallback: fb };
   return widgetTpl.replace('__CFG__', JSON.stringify(cfg, null, 2));
@@ -304,7 +306,9 @@ function renderProf() {
     : `<div class="card pc"><svg viewBox="0 0 120 110" style="width:90px;height:82px"><use href="#${g === 'nam' ? 'cat' : 'capy'}"/></svg><h3>Chờ người ấy kết nối</h3><p class="hint">Gửi mã này cho người ấy. Người ấy mở app, chọn "Nhập mã của người ấy".</p><div class="code">${esc(couple.code)}</div><button type="button" class="soft" data-copy="${esc(couple.code)}">Sao chép mã</button></div>`;
   $('prof').innerHTML = `<div class="card pc me"><div class="av">${avHtml(me)}</div>
       <h3>${esc(nameOf(me))} <span class="tag">Bạn</span></h3><div class="hint" style="margin-bottom:10px">${esc(ageOf(b))}</div>
-      <div class="acts"><label class="lbl">Đổi ảnh đại diện<input type="file" accept="image/*" data-avin class="fx"></label></div>
+      <div class="acts"><label class="lbl">Tải ảnh của bạn<input type="file" accept="image/*" data-avin class="fx"></label></div>
+      <div class="hint">Hoặc chọn avatar có sẵn</div>
+      <div class="presetrow">${AV_PRESETS.map(([k, l]) => `<button type="button" data-preset-av="${k}" class="${pet(me) === k && !imgUrl(prof[me]?.avatar) ? 'on' : ''}" aria-label="${l}" title="${l}"><svg viewBox="0 0 120 110"><use href="#${k}"/></svg></button>`).join('')}</div>
       <form data-prof="1">
         <label>Tên<input name="name" maxlength="30" required value="${esc(p.name || '')}"></label>
         <label>Ngày tháng năm sinh<input type="date" name="birthday" max="${todayStr()}" value="${esc(b)}"></label>
@@ -348,6 +352,12 @@ document.addEventListener('click', async e => {
   if (t.dataset.unpick) { const i = +t.dataset.unpick; URL.revokeObjectURL(picked[i].url); picked.splice(i, 1); renderPick(); return; }
   if (t.dataset.preset) { const k = t.dataset.preset; $('wName').value = k; $('wItems').value = PRESETS[k].join('\n'); return; }
   if (t.dataset.copy) { try { await navigator.clipboard.writeText(t.dataset.copy); toast('Đã sao chép mã'); } catch (x) { toast('Mã: ' + t.dataset.copy); } return; }
+  if (t.dataset.presetAv) {
+    const v = 'preset:' + t.dataset.presetAv, old = prof[me]?.avatar;
+    const { error } = await sb.from('members').update({ avatar: v, updated_at: new Date().toISOString() }).eq('couple_id', couple.id).eq('slot', me);
+    if (error) { fail(error); return; }
+    prof[me] = { ...prof[me], avatar: v }; renderAll(); toast('Đã đổi avatar'); dropImg(old); return;
+  }
   if (t.id === 'copyWidget') {
     const code = widgetScript(); if (!code) { toast('Đang tải mẫu widget, thử lại sau giây lát'); return; }
     try { await navigator.clipboard.writeText(code); toast('Đã sao chép code widget'); }

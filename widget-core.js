@@ -27,7 +27,8 @@ async function loadImg(url) {
   try { const r = new Request(url); r.timeoutInterval = 12; const i = await r.loadImage(); fm.writeImage(p, i); return i; } catch (e) { return null; }
 }
 const photoUrl = path => path && /^[0-9a-f-]{36}\/[A-Za-z0-9_.-]+$/.test(path) ? SB_URL + "/storage/v1/object/public/photos/" + path : null;
-const petUrl = g => APP_URL + "icons/" + (g === "nu" ? "cat" : "capy") + ".png";
+const PRESETS = ["capy", "cat", "bunny", "bear", "dog", "chick"];
+const petUrl = (g, av) => { const k = typeof av === "string" && av.startsWith("preset:") ? av.slice(7) : null; return APP_URL + "icons/" + (PRESETS.includes(k) ? k : g === "nu" ? "cat" : "capy") + ".png"; };
 
 /* ---------- ngày ---------- */
 const pad = n => String(n).padStart(2, "0");
@@ -59,10 +60,18 @@ function background(photo, w, h) {
     c.setFillColor(new Color("#f5c5c5")); c.fillEllipse(new Rect(w * 0.55, -h * 0.3, w * 0.7, w * 0.7));
     c.setFillColor(new Color("#faeaea")); c.fillEllipse(new Rect(-w * 0.2, h * 0.55, w * 0.6, w * 0.6));
   }
-  // vài trái tim nhỏ bay lơ lửng
-  [[0.08, 0.82, 10], [0.9, 0.18, 12], [0.78, 0.86, 9], [0.22, 0.12, 8], [0.62, 0.7, 7]].forEach(([x, y, s], i) => {
-    heartPath(c, w * x, h * y, s, i % 2 ? new Color("#ffffff", 0.85) : new Color("#e07a8b", 0.7));
-  });
+  // trái tim bay: mỗi lần làm mới đổi vị trí, tim nhỏ dần và nhạt dần khi bay lên như đang trôi
+  const seed = Math.floor(Date.now() / 9e5); let s = seed % 2147483647 || 7;
+  const rnd = () => (s = s * 16807 % 2147483647) / 2147483647;
+  const cols = ["#ffffff", "#ffffff", "#e07a8b", "#f5a3b0", "#fff4f6"];
+  const n = Math.round(w * h / 2600);
+  for (let i = 0; i < n; i++) {
+    const x = rnd() * w, y = rnd() * h, up = 1 - y / h;               // càng lên cao càng nhỏ, càng mờ
+    const size = (6 + rnd() * 12) * (1 - up * 0.45);
+    const a = (0.35 + rnd() * 0.5) * (1 - up * 0.55);
+    heartPath(c, x - size / 2, y - size / 2, size, new Color(cols[Math.floor(rnd() * cols.length)], a));
+    if (rnd() < 0.35) { const d = 2 + rnd() * 2; c.setFillColor(new Color("#ffffff", a)); c.fillEllipse(new Rect(x + size * 0.6, y - size * 0.9, d, d)); }
+  }
   return c.getImage();
 }
 function heartPath(c, x, y, size, color) {
@@ -79,14 +88,25 @@ function heartPath(c, x, y, size, color) {
   c.addPath(p); c.setFillColor(color); c.fillPath();
 }
 function heartBadge(days, size, label) {
+  // canvas lớn hơn tim để có quầng sáng hồng xung quanh
   const c = new DrawContext(); c.size = new Size(size, size); c.opaque = false; c.respectScreenScale = true;
-  heartPath(c, size * 0.04, size * 0.07, size * 0.98, new Color("#c95468", 0.18)); // bóng mờ
-  heartPath(c, 0, 0, size, WHITE);
-  const txt = days.toLocaleString("vi-VN"), fs = size * (txt.length <= 3 ? 0.27 : txt.length <= 5 ? 0.2 : 0.16);
+  const hs = size * 0.8, ox = (size - hs) / 2, oy = (size - hs) / 2 + size * 0.02;
+  [[0.2, 0.10], [0.13, 0.16], [0.07, 0.24]].forEach(([grow, alpha]) => {
+    const g = hs * (1 + grow); heartPath(c, (size - g) / 2, oy - (g - hs) * 0.55, g, new Color("#e07a8b", alpha));
+  });
+  heartPath(c, ox + hs * 0.02, oy + hs * 0.05, hs, new Color("#c95468", 0.28));   // bóng đổ
+  heartPath(c, ox, oy, hs, new Color("#c95468"));                                // viền hồng đậm
+  const inset = hs * 0.06; heartPath(c, ox + inset, oy + inset * 0.9, hs - inset * 2, WHITE);
+  // điểm sáng lấp lánh
+  c.setFillColor(new Color("#ffffff", 0.95)); c.fillEllipse(new Rect(ox + hs * 0.2, oy + hs * 0.24, hs * 0.07, hs * 0.07));
+  heartPath(c, ox + hs * 0.78, oy - hs * 0.02, hs * 0.16, new Color("#f2b134"));
+  heartPath(c, ox - hs * 0.02, oy + hs * 0.62, hs * 0.11, new Color("#ffffff"));
+  const txt = days.toLocaleString("vi-VN"), fs = hs * (txt.length <= 3 ? 0.27 : txt.length <= 5 ? 0.21 : 0.16);
+  const top = oy + hs * 0.36 - (fs - hs * 0.27) * 0.3;
   c.setTextAlignedCenter();
   c.setFont(Font.heavyRoundedSystemFont(fs)); c.setTextColor(DEEP);
-  c.drawTextInRect(txt, new Rect(0, size * 0.34 - fs * 0.15, size, fs * 1.3));
-  if (label) { c.setFont(Font.semiboldRoundedSystemFont(size * 0.095)); c.setTextColor(SOFT); c.drawTextInRect(label, new Rect(0, size * 0.34 + fs * 1.05, size, size * 0.14)); }
+  c.drawTextInRect(txt, new Rect(0, top, size, fs * 1.25));
+  if (label) { c.setFont(Font.boldRoundedSystemFont(hs * 0.085)); c.setTextColor(SOFT); c.drawTextInRect(label, new Rect(0, oy + hs * 0.36 + hs * 0.27 * 0.98, size, hs * 0.13)); }
   return c.getImage();
 }
 
@@ -108,12 +128,15 @@ function avatar(stack, img, isPet, sz) {
   if (img) { const i = inner.addImage(img); if (isPet) i.applyFittingContentMode(); else i.applyFillingContentMode(); if (!isPet) { i.imageSize = new Size(sz, sz); i.cornerRadius = sz / 2; } }
   return ring;
 }
-function person(stack, p, img, isPet, sz, nameSize, showMood) {
-  const col = stack.addStack(); col.layoutVertically(); col.centerAlignContent();
+function person(stack, p, img, isPet, sz, nameSize, colW) {
+  const col = stack.addStack(); col.layoutVertically(); col.size = new Size(colW, 0);
   const a = col.addStack(); a.addSpacer(); avatar(a, img, isPet, sz); a.addSpacer();
-  col.addSpacer(4);
+  col.addSpacer(5);
   const n = col.addStack(); n.addSpacer(); text(n, p.name, nameSize, INK, "heavy", true); n.addSpacer();
-  if (showMood && p.mood) { col.addSpacer(3); const m = col.addStack(); m.addSpacer(); chip(m, p.mood, nameSize * 0.72); m.addSpacer(); }
+  col.addSpacer(4);
+  const m = col.addStack(); m.addSpacer();
+  const ch = chip(m, p.mood || "♡ chưa đặt", nameSize * 0.68, p.mood ? INK : SOFT); if (!p.mood) ch.backgroundColor = new Color("#ffffff", 0.6);
+  m.addSpacer();
   return col;
 }
 
@@ -144,41 +167,38 @@ if (!d || !d.start_date) {
   const start = parse(d.start_date), days = Math.max(0, Math.round((today() - start) / 864e5));
   const P = s => { const p = d[s] || {}; return { name: p.name || (s === "p1" ? "Anh" : "Em"), gender: p.gender || (s === "p1" ? "nam" : "nu"), mood: p.mood || "", avatar: p.avatar }; };
   const p1 = P("p1"), p2 = P("p2");
-  const imgOf = async p => { const ph = await loadImg(photoUrl(p.avatar)); return ph ? [ph, false] : [await loadImg(petUrl(p.gender)), true]; };
-  const since = "Yêu nhau từ " + pad(start.getDate()) + "/" + pad(start.getMonth() + 1) + "/" + start.getFullYear();
+  const imgOf = async p => { const ph = await loadImg(photoUrl(p.avatar)); return ph ? [ph, false] : [await loadImg(petUrl(p.gender, p.avatar)), true]; };
 
   if (fam === "small") {
-    w.setPadding(8, 8, 10, 8);
-    const r = w.addStack(); r.addSpacer(); const h = r.addImage(heartBadge(days, 104, "ngày yêu")); h.imageSize = new Size(104, 104); r.addSpacer();
-    w.addSpacer(2);
-    const n = w.addStack(); n.addSpacer(); chip(n, p1.name + " ♥ " + p2.name, 11, DEEP); n.addSpacer();
+    w.setPadding(4, 6, 10, 6);
+    const r = w.addStack(); r.addSpacer(); const h = r.addImage(heartBadge(days, 124, "ngày yêu")); h.imageSize = new Size(124, 124); r.addSpacer();
+    const n = w.addStack(); n.addSpacer(); chip(n, p1.name + " ♥ " + p2.name, 12, DEEP); n.addSpacer();
   } else {
     const big = fam === "large";
     const [i1, pet1] = await imgOf(p1), [i2, pet2] = await imgOf(p2);
-    const AV = big ? 74 : 52, HS = big ? 128 : 96, NS = big ? 17 : 13;
-    w.setPadding(big ? 16 : 10, 12, big ? 16 : 10, 12);
-    if (big) { const hd = w.addStack(); hd.centerAlignContent(); const hi = hd.addImage(SFSymbol.named("heart.fill").image); hi.imageSize = new Size(14, 14); hi.tintColor = DEEP; hd.addSpacer(5); text(hd, "Yêu ơi", 15, DEEP, "heavy"); w.addSpacer(); }
+    const AV = big ? 76 : 58, HS = big ? 124 : 112, NS = big ? 18 : 16, CW = big ? 104 : 100;
+    w.setPadding(big ? 14 : 6, 6, big ? 14 : 6, 6);
+    if (big) { const hd = w.addStack(); hd.centerAlignContent(); const hi = hd.addImage(SFSymbol.named("heart.fill").image); hi.imageSize = new Size(15, 15); hi.tintColor = DEEP; hd.addSpacer(5); text(hd, "Yêu ơi", 16, DEEP, "heavy"); w.addSpacer(); }
+    else w.addSpacer();
     const row = w.addStack(); row.centerAlignContent();
-    person(row, p1, i1, pet1, AV, NS, true);
+    person(row, p1, i1, pet1, AV, NS, CW);
+    row.addSpacer();
     const hb = row.addImage(heartBadge(days, HS, "ngày yêu")); hb.imageSize = new Size(HS, HS);
-    person(row, p2, i2, pet2, AV, NS, true);
-    w.addSpacer(big ? 10 : 4);
+    row.addSpacer();
+    person(row, p2, i2, pet2, AV, NS, CW);
+    w.addSpacer();
     if (big) {
       const [y, mo, dd] = ymd(start);
       const cl = w.addStack(); cl.addSpacer();
       [[y, "năm"], [mo, "tháng"], [dd, "ngày"]].forEach(([v, l], i) => {
-        if (i) cl.addSpacer(8);
-        const b = cl.addStack(); b.layoutVertically(); b.backgroundColor = CHIP; b.cornerRadius = 14; b.setPadding(6, 14, 6, 14);
-        const t1 = b.addStack(); t1.addSpacer(); text(t1, pad(v), 22, DEEP, "heavy"); t1.addSpacer();
-        const t2 = b.addStack(); t2.addSpacer(); text(t2, l, 11, SOFT, "bold"); t2.addSpacer();
+        if (i) cl.addSpacer(10);
+        const b = cl.addStack(); b.layoutVertically(); b.backgroundColor = CHIP; b.cornerRadius = 16; b.setPadding(7, 16, 7, 16);
+        const t1 = b.addStack(); t1.addSpacer(); text(t1, pad(v), 24, DEEP, "heavy"); t1.addSpacer();
+        const t2 = b.addStack(); t2.addSpacer(); text(t2, l, 12, SOFT, "bold"); t2.addSpacer();
       });
       cl.addSpacer();
-      w.addSpacer(10);
-    }
-    const ft = w.addStack(); ft.addSpacer(); chip(ft, since, big ? 13 : 11, DEEP); ft.addSpacer();
-    if (big) {
       const m = nextMilestone(start, days);
-      if (m) { w.addSpacer(6); const ms = w.addStack(); ms.addSpacer(); chip(ms, "Còn " + m.left + " ngày đến " + m.label, 12, INK); ms.addSpacer(); }
+      if (m) { w.addSpacer(10); const ms = w.addStack(); ms.addSpacer(); chip(ms, "Còn " + m.left + " ngày đến " + m.label, 13, DEEP); ms.addSpacer(); }
       w.addSpacer();
     }
   }
