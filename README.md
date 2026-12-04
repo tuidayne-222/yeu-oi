@@ -23,6 +23,10 @@ Tính năng: đếm ngày yêu, tâm trạng mỗi ngày, nhắc ngày đặc bi
 
 ## 3. Cài lên điện thoại
 
+**iPhone – cài bằng file:** mở https://tuidayne-222.github.io/yeu-oi/YeuOi.mobileconfig bằng **Safari** → **Cho phép** → vào **Cài đặt → Đã tải về hồ sơ** → **Cài đặt**. Icon Yêu ơi xuất hiện trên màn hình chính, mở toàn màn hình. Gỡ: Cài đặt → Cài đặt chung → VPN & Quản lý thiết bị → Yêu ơi → Xoá hồ sơ.
+
+**Hoặc thêm thủ công:**
+
 - **iPhone**: mở link bằng **Safari** → nút Chia sẻ → **Thêm vào MH chính**.
 - **Android**: mở bằng **Chrome** → ⋮ → **Cài đặt ứng dụng** / **Thêm vào màn hình chính**.
 
