@@ -166,7 +166,9 @@ if (!d || !d.start_date) {
 } else {
   const start = parse(d.start_date), days = Math.max(0, Math.round((today() - start) / 864e5));
   const P = s => { const p = d[s] || {}; return { name: p.name || (s === "p1" ? "Anh" : "Em"), gender: p.gender || (s === "p1" ? "nam" : "nu"), mood: p.mood || "", avatar: p.avatar }; };
-  const p1 = P("p1"), p2 = P("p2");
+  // người kia bên trái, mình bên phải (theo máy đã sao chép code)
+  const ME = CFG.me === "p1" || CFG.me === "p2" ? CFG.me : null;
+  const [p1, p2] = ME ? [P(ME === "p1" ? "p2" : "p1"), P(ME)] : [P("p1"), P("p2")];
   const imgOf = async p => { const ph = await loadImg(photoUrl(p.avatar)); return ph ? [ph, false] : [await loadImg(petUrl(p.gender, p.avatar)), true]; };
 
   if (fam === "small") {

@@ -36,6 +36,7 @@ function errText(e) {
 const fail = e => { console.error(e); toast(errText(e)); };
 
 /* ---------- names / pets ---------- */
+const heroOrder = () => me ? [me === 'p1' ? 'p2' : 'p1', me] : SLOTS;
 const nameOf = s => prof[s]?.name || (s === 'p1' ? 'Anh' : 'Em');
 const genderOf = s => { const g = prof[s]?.gender; return g === 'nam' || g === 'nu' ? g : (s === 'p1' ? 'nam' : 'nu'); };
 const AV_PRESETS = [['capy','Capybara'],['cat','Mèo'],['bunny','Thỏ'],['bear','Gấu'],['dog','Cún'],['chick','Gà con']];
@@ -86,7 +87,7 @@ function tick() {
   $('clock').innerHTML = [[y,'năm'],[mo,'tháng'],[d,'ngày'],[now.getHours(),'giờ'],[now.getMinutes(),'phút'],[now.getSeconds(),'giây']].map(([v, l]) => `<div><b>${pad(v)}</b><i>${l}</i></div>`).join('');
 }
 function renderHero() {
-  SLOTS.forEach((s, i) => { $('av' + (i + 1)).innerHTML = avHtml(s); $('n' + (i + 1)).textContent = nameOf(s); });
+  heroOrder().forEach((s, i) => { $('av' + (i + 1)).innerHTML = avHtml(s); $('n' + (i + 1)).textContent = nameOf(s); });
   $('sinceBtn').textContent = okDate(couple?.start_date) ? 'Yêu nhau từ ' + fmt(couple.start_date) : 'Bấm để đặt ngày bắt đầu yêu';
   const bg = imgUrl(couple?.bg);
   $('heroBg').style.backgroundImage = bg ? `url("${bg.replace(/"/g, '%22')}")` : '';
@@ -118,7 +119,7 @@ function renderSpecial() {
 const moodOf = (s, date) => moods.find(m => m.slot === s && m.date === date);
 function renderMood() {
   const t = todayStr();
-  SLOTS.forEach((s, i) => { const m = moodOf(s, t), el = $('m' + (i + 1)); el.textContent = m ? m.mood : ''; el.style.visibility = m ? '' : 'hidden'; });
+  heroOrder().forEach((s, i) => { const m = moodOf(s, t), el = $('m' + (i + 1)); el.textContent = m ? m.mood : ''; el.style.visibility = m ? '' : 'hidden'; });
   $('moodNow').innerHTML = SLOTS.map(s => { const m = moodOf(s, t); return `<div class="mbox">${petSvg(s)}<div><span>${esc(nameOf(s))}${s === me ? ' (bạn)' : ''}</span><b>${m ? esc(m.mood) : 'Chưa đặt'}</b></div></div>`; }).join('');
   const cur = me && moodOf(me, t);
   $('moodAsk').textContent = 'Hôm nay ' + nameOf(me) + ' thế nào?';
@@ -204,9 +205,15 @@ function renderMem() {
   }).join('') : `<div class="emptybox"><svg viewBox="0 0 120 110"><use href="#capy"/></svg>Chưa có kỷ niệm nào. Thêm kỷ niệm đầu tiên nhé!</div>`;
 }
 let lbList = [], lbI = 0;
-const showLb = () => { $('lbImg').src = imgUrl(lbList[lbI]); };
-$('lbPrev').addEventListener('click', () => { lbI = (lbI - 1 + lbList.length) % lbList.length; showLb(); });
-$('lbNext').addEventListener('click', () => { lbI = (lbI + 1) % lbList.length; showLb(); });
+const showLb = () => { $('lbImg').src = imgUrl(lbList[lbI]); $('lbCount').textContent = (lbI + 1) + ' / ' + lbList.length; $('lb').classList.toggle('one', lbList.length < 2); };
+const lbGo = d => { if (lbList.length < 2) return; lbI = (lbI + d + lbList.length) % lbList.length; showLb(); };
+let lbX = null;
+$('lbStage').addEventListener('touchstart', e => { lbX = e.touches[0].clientX; }, { passive: true });
+$('lbStage').addEventListener('touchend', e => { if (lbX == null) return; const dx = e.changedTouches[0].clientX - lbX; lbX = null; if (Math.abs(dx) > 50) lbGo(dx < 0 ? 1 : -1); });
+$('lbStage').addEventListener('click', e => { if (e.target.id === 'lbStage') $('lb').close(); });
+document.addEventListener('keydown', e => { if (!$('lb').open) return; if (e.key === 'ArrowLeft') lbGo(-1); if (e.key === 'ArrowRight') lbGo(1); });
+$('lbPrev').addEventListener('click', () => lbGo(-1));
+$('lbNext').addEventListener('click', () => lbGo(1));
 $('lbClose').addEventListener('click', () => $('lb').close());
 
 /* ---------- notes ---------- */
@@ -278,7 +285,7 @@ function widgetScript() {
   const { url, key } = getCfg();
   const pp = s => ({ name: prof[s]?.name || '', gender: genderOf(s), avatar: okPath(prof[s]?.avatar) || presetOf(s) ? prof[s].avatar : null });
   const fb = { start_date: couple.start_date || null, bg: okPath(couple.bg) ? couple.bg : null, p1: pp('p1'), p2: pp('p2') };
-  const cfg = { url, key, code: couple.code, app: location.origin + location.pathname.replace(/[^/]*$/, ''), fallback: fb };
+  const cfg = { url, key, code: couple.code, app: location.origin + location.pathname.replace(/[^/]*$/, ''), fallback: fb, me };
   return widgetTpl.replace('__CFG__', JSON.stringify(cfg, null, 2));
 }
 function widgetCard() {
