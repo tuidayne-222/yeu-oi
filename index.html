@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#f8d9d9">
+<title>Yêu ơi</title>
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Yêu ơi">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Be+Vietnam+Pro:wght@400;500;600&display=swap&subset=vietnamese" rel="stylesheet">
+<style>
+/* VOICE: ngọt ngào, đáng yêu, dễ dùng như một app trên điện thoại
+   IDEA: cuốn sổ tình yêu màu kẹo bông — capybara (nam) và mèo (nữ) giữ trái tim số ngày
+   PICTURE: thẻ đếm ngày bo tròn, ảnh nền tuỳ chọn, hai avatar có linh vật, tim bay lơ lửng
+   COLOUR and TYPE: dải hồng pastel #faeaea #f9e1e1 #f8d9d9 #f5c5c5, điểm hồng đậm #e07a8b; Baloo 2 + Be Vietnam Pro
+   LAYOUT: khung app: thanh trên, nội dung giữa tối đa 560px, thanh tab dưới đáy */
+:root{color-scheme:light;--p1:#faeaea;--p2:#f9e1e1;--p3:#f8d9d9;--p4:#f5c5c5;--deep:#e07a8b;--deeper:#c95468;--ink:#5a2e38;--soft:#9a6b74;--white:#fffafa}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{background:var(--p1)}
+body{margin:0;background:linear-gradient(180deg,var(--p1),var(--p2) 40%,var(--p3));min-height:100vh;color:var(--ink);font:16px/1.55 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:"Baloo 2",system-ui,sans-serif;font-weight:800;line-height:1.1;margin:0;text-wrap:balance}
+h2{font-size:26px;margin:0 0 12px;color:var(--deeper)}h3{font-size:19px;margin:0 0 8px}
+button,input,textarea{font:inherit;font-size:16px}
+button{min-height:44px;padding:0 20px;border-radius:999px;border:0;background:var(--deep);color:#fff;font-weight:600;cursor:pointer;box-shadow:0 4px 0 var(--deeper)}
+button:active{transform:translateY(2px);box-shadow:0 2px 0 var(--deeper)}button:disabled{opacity:.5;cursor:default}
+button.soft{background:var(--white);color:var(--deeper);box-shadow:0 3px 0 var(--p4)}
+input,textarea{width:100%;min-height:46px;padding:10px 14px;border-radius:16px;border:2px solid var(--p4);background:var(--white);color:var(--ink)}
+:focus-visible{outline:3px solid var(--deep);outline-offset:2px}
+label{display:block;font-size:14px;font-weight:600;color:var(--soft);margin-bottom:12px}label>*{margin-top:4px;font-weight:400}
+.card{background:var(--white);border-radius:26px;padding:18px;box-shadow:0 6px 20px #e07a8b1f;margin-bottom:16px}
+.hint{color:var(--soft);font-size:14px}.meta{font-size:13px;color:var(--soft)}
+.page{display:none;padding:14px 16px 110px;max-width:560px;margin:0 auto}.page.on{display:block;animation:fade .3s}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}}
+body:not([data-screen=app]) .nav,body:not([data-screen=app]) .hb .ib,body:not([data-screen=app]) .meb{display:none}
+.code{font-family:"Baloo 2",sans-serif;font-size:34px;letter-spacing:.12em;color:var(--deeper);margin:6px 0 10px}.code.sm{font-size:22px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="hrt" viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.1 5.3 3 1.7-1.9 3.2-3 5.3-3 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></symbol>
+  <symbol id="capy" viewBox="0 0 120 110">
+    <ellipse cx="60" cy="102" rx="44" ry="6" fill="#00000014"/>
+    <path d="M18 70c0-26 18-44 44-44s42 16 42 40c0 22-14 34-42 34S18 92 18 70z" fill="#b98657"/>
+    <path d="M30 60c0-22 14-38 34-38 22 0 34 14 34 32 0 8-3 14-8 18H38c-5-3-8-7-8-12z" fill="#c99a6b"/>
+    <ellipse cx="38" cy="26" rx="7" ry="6" fill="#9c6c42"/><ellipse cx="84" cy="24" rx="7" ry="6" fill="#9c6c42"/>
+    <rect x="44" y="50" width="34" height="24" rx="12" fill="#8f6038"/>
+    <ellipse cx="54" cy="58" rx="2.5" ry="2" fill="#3a2418"/><ellipse cx="68" cy="58" rx="2.5" ry="2" fill="#3a2418"/>
+    <circle cx="44" cy="42" r="3.6" fill="#3a2418"/><circle cx="78" cy="42" r="3.6" fill="#3a2418"/>
+    <circle cx="45.2" cy="40.8" r="1.2" fill="#fff"/><circle cx="79.2" cy="40.8" r="1.2" fill="#fff"/>
+    <ellipse cx="34" cy="52" rx="6" ry="3.5" fill="#f5a3b0" opacity=".8"/><ellipse cx="88" cy="52" rx="6" ry="3.5" fill="#f5a3b0" opacity=".8"/>
+    <path d="M55 66q6 4 12 0" stroke="#3a2418" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <circle cx="61" cy="14" r="7" fill="#ffb347"/><path d="M61 7v-3" stroke="#6aa84f" stroke-width="3" stroke-linecap="round"/>
+    <rect x="34" y="92" width="14" height="10" rx="5" fill="#9c6c42"/><rect x="74" y="92" width="14" height="10" rx="5" fill="#9c6c42"/>
+  </symbol>
+  <symbol id="cat" viewBox="0 0 120 110">
+    <ellipse cx="60" cy="102" rx="40" ry="6" fill="#00000014"/>
+    <path d="M24 70c0-24 16-40 36-40s36 16 36 40c0 22-14 32-36 32S24 92 24 70z" fill="#fff4ec"/>
+    <path d="M28 40 26 10l24 16zM92 40l2-30-24 16z" fill="#fff4ec"/><path d="M31 32 30 16l12 9zM89 32l1-16-12 9z" fill="#f7b3bf"/>
+    <path d="M60 30c-6 0-10 6-10 6h20s-4-6-10-6z" fill="#f2a65a"/><path d="M84 46c6-2 10 4 8 12-4-2-8-6-8-12z" fill="#f2a65a"/>
+    <circle cx="46" cy="56" r="4" fill="#3a2418"/><circle cx="74" cy="56" r="4" fill="#3a2418"/>
+    <circle cx="47.4" cy="54.6" r="1.3" fill="#fff"/><circle cx="75.4" cy="54.6" r="1.3" fill="#fff"/>
+    <path d="M57 63h6l-3 3z" fill="#f08a9c"/><path d="M60 66q-3 5-7 2M60 66q3 5 7 2" stroke="#3a2418" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+    <ellipse cx="38" cy="66" rx="6" ry="3.5" fill="#f5a3b0" opacity=".85"/><ellipse cx="82" cy="66" rx="6" ry="3.5" fill="#f5a3b0" opacity=".85"/>
+    <path d="M30 62H16M30 67l-13 4M90 62h14M90 67l13 4" stroke="#caa" stroke-width="1.5" stroke-linecap="round"/>
+    <path d="M96 84c14 0 18-14 12-22" stroke="#fff4ec" stroke-width="9" fill="none" stroke-linecap="round"/>
+    <g transform="translate(78 14) rotate(18)"><path d="M0 0c-4-6 4-10 8-4 4-6 12-2 8 4L8 9z" fill="#e07a8b"/></g>
+    <ellipse cx="46" cy="98" rx="8" ry="5" fill="#fff4ec" stroke="#f0dcd0"/><ellipse cx="74" cy="98" rx="8" ry="5" fill="#fff4ec" stroke="#f0dcd0"/>
+  </symbol>
+</svg>
+
+<style>
+.top{position:sticky;top:0;z-index:6;background:#faeaeaee;backdrop-filter:blur(8px);border-bottom:1px solid var(--p4)}
+.top{padding-top:env(safe-area-inset-top)}
+.top .in{max-width:560px;margin:0 auto;display:flex;align-items:center;gap:8px;padding:8px 16px}
+.hb{margin-left:auto;display:flex;gap:8px;align-items:center}
+.ib{width:44px;height:44px;padding:0;border-radius:50%;background:var(--white);color:var(--deeper);box-shadow:0 3px 0 var(--p4);display:grid;place-items:center}
+.ib svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.meb{width:46px;height:46px;border-radius:50%;border:3px solid #fff;background:var(--p3);overflow:hidden;display:block;box-shadow:0 3px 0 var(--p4);flex:none}
+.meb img,.meb svg{width:100%;height:100%;object-fit:cover;display:block}.meb svg.mas{padding:4px}
+.meb.on{border-color:var(--deep)}
+.top h1{font-size:22px;color:var(--deeper);display:flex;align-items:center;gap:6px}.top h1 svg{width:22px;height:22px;fill:var(--deep)}
+.sync{font-size:12px;color:var(--soft);display:flex;align-items:center;gap:6px;white-space:nowrap}
+@media(max-width:420px){.st{display:none}}
+.offl{max-width:560px;margin:10px auto 0;padding:0 16px}.offl div{background:var(--ink);color:#fff;border-radius:18px;padding:10px 14px;font-size:14px}
+.dot{width:9px;height:9px;border-radius:50%;background:#ccc}.dot.on{background:#5cc98a;box-shadow:0 0 0 4px #5cc98a33}
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--white);border-top:1px solid var(--p4);padding:6px 6px calc(6px + env(safe-area-inset-bottom));display:flex;justify-content:center}
+.nav .in{display:grid;grid-template-columns:repeat(4,1fr);width:100%;max-width:560px}
+.nav a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;font-size:12px;font-weight:600;color:var(--soft);text-decoration:none;border-radius:16px}
+.nav a svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.nav a.on{color:var(--deeper);background:var(--p3)}
+</style>
+<header class="top"><div class="in">
+  <h1><svg><use href="#hrt"/></svg>Yêu ơi</h1>
+  <div class="hb">
+    <span class="sync" title="Trạng thái đồng bộ"><span class="dot" id="dot"></span><span id="syncTxt" class="st">Đang kết nối…</span></span>
+    <button type="button" class="ib" id="calBtn" aria-label="Đổi ngày bắt đầu yêu"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M12 18.5s-3.2-1.9-3.2-3.8c0-1 .8-1.7 1.7-1.7.6 0 1.1.3 1.5.8.4-.5.9-.8 1.5-.8.9 0 1.7.7 1.7 1.7 0 1.9-3.2 3.8-3.2 3.8z" fill="currentColor" stroke="none"/></svg></button>
+    <a class="meb" id="meBtn" href="#ca-nhan" aria-label="Trang cá nhân"></a>
+  </div>
+</div></header>
+<div id="offline"></div>
+
+<style>
+.hero{position:relative;border-radius:32px;overflow:hidden;padding:22px 14px 18px;background:linear-gradient(160deg,#f9e1e1,#f5c5c5);box-shadow:0 10px 30px #e07a8b33;margin-bottom:16px;isolation:isolate}
+.hero .bg{position:absolute;inset:0;z-index:-2;background-size:cover;background-position:center}
+.hero .veil{position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#faeaea66,#f5c5c5cc)}
+.float{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+.float svg{position:absolute;bottom:-30px;fill:#fff;opacity:.75;animation:up linear infinite}
+@keyframes up{to{transform:translateY(-480px) rotate(25deg);opacity:0}}
+.pair{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px}
+.who{display:flex;flex-direction:column;align-items:center;text-align:center}
+.av{position:relative;width:clamp(84px,24vw,112px);aspect-ratio:1;border-radius:50%;border:4px solid #fff;background:var(--p2);box-shadow:0 6px 16px #c9546833;overflow:visible}
+.av img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+.av>svg.mas{width:100%;height:100%;padding:8px}
+.av .pet{position:absolute;right:-14px;bottom:-10px;width:46px;height:42px;filter:drop-shadow(0 2px 2px #0002)}
+.who b{font-family:"Baloo 2",sans-serif;font-size:19px;margin-top:8px;overflow-wrap:anywhere;line-height:1.2}
+.who i{font-style:normal;font-size:13px;background:#fffc;border-radius:99px;padding:1px 10px;margin-top:4px;min-height:22px}
+.big{position:relative;width:clamp(118px,34vw,150px);aspect-ratio:1;display:grid;place-items:center;text-align:center}
+.big>svg{position:absolute;inset:0;width:100%;height:100%;fill:#fff;filter:drop-shadow(0 6px 12px #c9546840);animation:beat 1.6s infinite}
+@keyframes beat{0%,100%{transform:scale(1)}12%{transform:scale(1.07)}24%{transform:scale(1)}}
+.big div{position:relative;margin-top:12%;line-height:1}.big small{margin-top:4px!important}.num{font-size:clamp(30px,9vw,42px);color:var(--deeper)}.big small{display:block;font-size:12px;font-weight:600;color:var(--soft);margin-top:-2px}
+.clock{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:16px}
+.clock div{background:#fffd;border-radius:16px;padding:6px 0;text-align:center}.clock b{display:block;font-family:"Baloo 2",sans-serif;font-size:20px;line-height:1.1;color:var(--deeper)}.clock i{font-style:normal;font-size:11px;color:var(--soft)}
+.since{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;font-size:14px;font-weight:600}
+.cam{position:absolute;top:12px;right:12px;width:42px;height:42px;border-radius:50%;background:#fffe;display:grid;place-items:center;cursor:pointer;margin:0;color:var(--deeper);box-shadow:0 3px 0 var(--p4)}
+.cam svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+.fx{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.mini{min-height:36px;padding:0 14px;font-size:14px}
+.alert{display:flex;gap:12px;align-items:center;background:var(--deep);color:#fff;border-radius:22px;padding:12px 16px;margin-bottom:12px}
+.alert b{font-family:"Baloo 2",sans-serif;font-size:24px;white-space:nowrap}
+</style>
+<main>
+<section class="page" id="p-load"><div class="emptybox" style="padding-top:60px"><svg viewBox="0 0 120 110"><use href="#capy"/></svg><p id="loadMsg">Đang mở…</p><button type="button" id="retry" hidden>Thử lại</button></div></section>
+
+<section class="page" id="p-setup">
+  <div class="card" style="text-align:center"><svg viewBox="0 0 120 110" style="width:100px;height:90px"><use href="#cat"/></svg><h2>Cài đặt lần đầu</h2><p class="hint">Dán thông tin Supabase của bạn (Project Settings → API). Chỉ cần làm một lần trên mỗi máy, hoặc điền sẵn vào file config.js để khỏi phải nhập.</p></div>
+  <form class="card" id="setupForm">
+    <label>Project URL<input id="sUrl" placeholder="https://xxxx.supabase.co" autocomplete="off" required></label>
+    <label>anon public key<textarea id="sKey" rows="3" autocomplete="off" required></textarea></label>
+    <div class="hint" id="setupMsg"></div><button type="submit">Lưu và bắt đầu</button>
+  </form>
+</section>
+
+<section class="page" id="p-join">
+  <div class="card" style="text-align:center">
+    <div style="display:flex;justify-content:center;gap:6px"><svg viewBox="0 0 120 110" style="width:96px;height:88px"><use href="#capy"/></svg><svg viewBox="0 0 24 24" style="width:30px;fill:var(--deep);align-self:center"><use href="#hrt"/></svg><svg viewBox="0 0 120 110" style="width:96px;height:88px"><use href="#cat"/></svg></div>
+    <h2>Chào mừng đến Yêu ơi</h2><p class="hint">Một người tạo cặp đôi rồi gửi mã cho người kia. Người kia nhập mã là hai bạn được kết nối.</p>
+  </div>
+  <form class="card" id="createForm">
+    <h3>Tạo cặp đôi mới</h3>
+    <label>Tên của bạn<input name="name" maxlength="30" required></label>
+    <label>Giới tính<div class="seg"><button type="button" class="chip on" data-g="nam">Nam · capybara</button><button type="button" class="chip" data-g="nu">Nữ · mèo</button></div></label>
+    <input type="hidden" name="gender" value="nam">
+    <button type="submit">Tạo và lấy mã</button>
+  </form>
+  <form class="card" id="joinForm">
+    <h3>Nhập mã của người ấy</h3>
+    <label>Mã cặp đôi (6 ký tự)<input name="code" maxlength="6" autocapitalize="characters" autocomplete="off" required style="text-transform:uppercase;letter-spacing:.15em"></label>
+    <label>Tên của bạn<input name="name" maxlength="30" required></label>
+    <label>Giới tính<div class="seg"><button type="button" class="chip" data-g="nam">Nam · capybara</button><button type="button" class="chip on" data-g="nu">Nữ · mèo</button></div></label>
+    <input type="hidden" name="gender" value="nu">
+    <button type="submit">Kết nối</button>
+  </form>
+  <details class="card"><summary style="cursor:pointer;font-weight:700;color:var(--deeper);min-height:32px">Khôi phục trên máy mới</summary>
+    <form id="recForm" style="margin-top:10px">
+      <label>Mã cặp đôi<input name="code" maxlength="6" autocapitalize="characters" autocomplete="off" required style="text-transform:uppercase"></label>
+      <label>Mã khôi phục của bạn<input name="key" maxlength="8" autocapitalize="characters" autocomplete="off" required style="text-transform:uppercase"></label>
+      <button type="submit">Khôi phục</button>
+    </form>
+  </details>
+  <p style="text-align:center"><button type="button" class="linkb" id="resetCfg">Đổi máy chủ Supabase</button></p>
+</section>
+<section class="page" id="p-dem-ngay">
+  <div class="hero">
+    <div class="bg" id="heroBg"></div><div class="veil"></div><div class="float" id="float"></div>
+    <div class="pair">
+      <div class="who"><div class="av" id="av1"></div><b id="n1">Anh</b><i id="m1"></i></div>
+      <div class="big"><svg><use href="#hrt"/></svg><div><div class="num" id="days">0</div><small>ngày yêu</small></div></div>
+      <div class="who"><div class="av" id="av2"></div><b id="n2">Em</b><i id="m2"></i></div>
+    </div>
+    <div class="clock" id="clock"></div>
+    <div class="since"><button type="button" class="soft mini" id="sinceBtn">Chưa đặt ngày bắt đầu</button></div>
+    <label class="cam" id="bgLbl" aria-label="Đổi ảnh nền" title="Đổi ảnh nền"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><input type="file" accept="image/*" id="bgIn" class="fx"></label>
+  </div>
+  <div id="alerts"></div>
+
+<style>
+.moodnow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.mbox{border-radius:20px;padding:10px 12px;background:var(--p1);display:flex;gap:8px;align-items:center}
+.mbox svg{width:42px;height:38px;flex:none}.mbox b{display:block;font-size:16px;line-height:1.3}.mbox span{font-size:13px;color:var(--soft)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.chip{min-height:40px;padding:0 14px;background:var(--p1);color:var(--ink);box-shadow:none;border:2px solid var(--p3);font-weight:500}
+.chip.on{background:var(--deep);color:#fff;border-color:var(--deep)}
+.inl{display:flex;gap:8px}.inl input{flex:1}
+.hist{width:100%;border-collapse:collapse;font-size:14px;margin-top:12px}.hist td,.hist th{padding:6px 4px;border-bottom:1px dashed var(--p4);text-align:left}.hist th{color:var(--soft);font-weight:600}
+.sp{list-style:none;margin:0;padding:0}.sp li{display:flex;gap:12px;align-items:center;padding:9px 0;border-bottom:1px dashed var(--p4)}.sp li:last-child{border:0}
+.sp .d{flex:none;width:54px;text-align:center;border-radius:16px;background:var(--p2);padding:5px 0;line-height:1.1}
+.sp .d b{display:block;font-family:"Baloo 2",sans-serif;font-size:22px;color:var(--deeper)}.sp .d i{font-style:normal;font-size:12px;color:var(--soft)}
+.sp .t{flex:1}.sp .t strong{display:block;line-height:1.3}.sp .left{white-space:nowrap;font-weight:700;color:var(--deep);font-size:14px}
+.sp li.soon .d{background:var(--deep)}.sp li.soon .d b,.sp li.soon .d i{color:#fff}
+</style>
+  <div class="card">
+    <h2>Tâm trạng hôm nay</h2>
+    <div class="moodnow" id="moodNow"></div>
+    <h3 id="moodAsk">Hôm nay bạn thế nào?</h3>
+    <div class="chips" id="moodChips"></div>
+    <form id="moodForm" class="inl"><input id="moodTxt" maxlength="40" placeholder="Tâm trạng khác…"><button type="submit">Đặt</button></form>
+    <table class="hist" id="moodHist"></table>
+  </div>
+  <div class="card">
+    <h2>Ngày đặc biệt sắp tới</h2>
+    <ul class="sp" id="sp"></ul>
+  </div>
+</section>
+
+<style>
+.row{display:grid;grid-template-columns:150px minmax(0,1fr);gap:10px}@media(max-width:440px){.row{grid-template-columns:minmax(0,1fr)}}
+.pick{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px}
+.pick .th{position:relative;width:70px;height:70px;border-radius:16px;overflow:hidden;background:var(--p2)}
+.pick .th img{width:100%;height:100%;object-fit:cover}.pick .th button{position:absolute;top:3px;right:3px;min-height:24px;width:24px;padding:0;font-size:14px;background:#0008;box-shadow:none}
+.file{display:inline-flex;align-items:center;justify-content:center;flex-direction:column;height:70px;width:70px;border-radius:16px;border:2px dashed var(--p4);color:var(--deep);cursor:pointer;font-size:26px;line-height:1;margin:0;background:var(--p1)}
+.file small{font-size:11px;font-weight:600}
+.mem{position:relative}
+.mem .date{display:inline-flex;align-items:center;gap:6px;background:var(--p2);color:var(--deeper);font-weight:700;font-size:13px;border-radius:99px;padding:3px 12px}
+.mem .date svg{width:14px;height:14px;fill:var(--deep)}
+.mem strong{display:block;font-family:"Baloo 2",sans-serif;font-size:21px;line-height:1.2;margin:8px 0 2px}.mem p{margin:2px 0 10px;white-space:pre-wrap;overflow-wrap:anywhere}
+.ph{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.ph.n1{grid-template-columns:1fr}.ph.n2,.ph.n4{grid-template-columns:1fr 1fr}
+.ph button{padding:0;border-radius:16px;overflow:hidden;aspect-ratio:1;background:var(--p2);min-height:0;box-shadow:none}.ph.n1 button{aspect-ratio:4/3}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.x{min-height:32px;padding:0 12px;font-size:13px;background:transparent;color:var(--soft);border:1.5px solid var(--p4);box-shadow:none;font-weight:500}
+.mem .x{position:absolute;top:14px;right:14px}
+.emptybox{text-align:center;padding:24px 10px;color:var(--soft)}.emptybox svg{width:110px;height:100px;display:block;margin:0 auto 6px}
+</style>
+<section class="page" id="p-ky-niem">
+  <h2>Kỷ niệm của chúng mình</h2>
+  <form class="card" id="memForm">
+    <div class="row"><label>Ngày<input type="date" id="mDate" required></label><label>Tiêu đề<input id="mTitle" maxlength="80" placeholder="Lần đầu đi Đà Lạt" required></label></div>
+    <label>Nội dung ngắn <span class="hint">(có thể để trống)</span><textarea id="mNote" rows="2" maxlength="400"></textarea></label>
+    <div id="photoBox"><span class="hint">Ảnh · tối đa 5</span><div class="pick" id="pick"></div></div>
+    <button type="submit" id="memBtn">Lưu kỷ niệm</button> <span class="hint" id="memMsg"></span>
+  </form>
+  <div id="tl"></div>
+</section>
+
+<style>
+.note{display:flex;gap:8px;align-items:flex-end;margin-bottom:12px}.note.me{flex-direction:row-reverse}
+.note>svg{width:40px;height:36px;flex:none}
+.bub{background:var(--white);border-radius:20px 20px 20px 6px;padding:10px 14px;max-width:78%;box-shadow:0 4px 12px #e07a8b1a}
+.note.me .bub{background:var(--deep);color:#fff;border-radius:20px 20px 6px 20px}.note.me .meta,.note.me .x{color:#fffd;border-color:#fff8}
+.bub p{margin:0 0 4px;white-space:pre-wrap;overflow-wrap:anywhere}
+</style>
+<section class="page" id="p-loi-nhan">
+  <h2>Lời nhắn yêu thương</h2>
+  <form class="card" id="noteForm">
+    <label>Gửi cho người ấy<textarea id="nText" rows="3" maxlength="300" placeholder="Hôm nay nhớ anh/em nhiều…" required></textarea></label>
+    <button type="submit">Gửi đi</button>
+  </form>
+  <div id="notes"></div>
+</section>
+
+<style>
+.wheelbox{position:relative;max-width:360px;margin:6px auto 0;aspect-ratio:1}
+.wheelbox>svg{width:100%;height:100%;display:block;filter:drop-shadow(0 8px 16px #c9546833)}
+#wheelG{transform-origin:200px 200px;transition:transform 4.2s cubic-bezier(.17,.67,.12,1)}
+.ptr{position:absolute;left:50%;top:-14px;transform:translateX(-50%);width:44px;height:44px;z-index:2;fill:var(--deeper);filter:drop-shadow(0 2px 3px #0003)}
+.ptr svg{width:100%;height:100%;transform:rotate(180deg)}
+.result{text-align:center;margin-top:16px}.result b{display:block;font-family:"Baloo 2",sans-serif;font-size:32px;color:var(--deeper);overflow-wrap:anywhere;min-height:1.2em;margin-top:8px}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+#spinBtn{min-height:52px;padding:0 40px;font-size:18px}
+</style>
+<section class="page" id="p-vong-quay">
+  <div class="card">
+    <h2 id="wTitle" style="text-align:center">Vòng quay</h2>
+    <div class="wheelbox"><div class="ptr"><svg><use href="#hrt"/></svg></div><svg viewBox="0 0 400 400"><g id="wheelG"></g><circle cx="200" cy="200" r="30" fill="#fff" stroke="#f5c5c5" stroke-width="6"/><use href="#hrt" x="184" y="184" width="32" height="32" fill="#e07a8b"/></svg></div>
+    <div class="result"><button type="button" id="spinBtn">Quay nào!</button><b id="wRes"></b><span class="meta" id="wBy"></span></div>
+  </div>
+  <details class="card" id="wSet">
+    <summary style="cursor:pointer;font-weight:700;color:var(--deeper);min-height:32px">Cài đặt vòng quay</summary>
+    <p class="hint">Chọn mẫu có sẵn</p>
+    <div class="presets" id="presets"></div>
+    <label>Tên vòng quay<input id="wName" maxlength="40"></label>
+    <label>Các lựa chọn <span class="hint">(mỗi dòng một lựa chọn, 2–12)</span><textarea id="wItems" rows="7"></textarea></label>
+    <button type="button" id="wSave">Lưu cài đặt</button> <span class="hint" id="wMsg"></span>
+  </details>
+</section>
+
+<style>
+.pc{text-align:center}.pc.me{outline:3px solid var(--deep)}
+.pc .av{margin:4px auto 10px;width:110px}
+.pc.ro .av{width:84px}
+.claim{display:grid;grid-template-columns:1fr 1fr;gap:12px}.claim button{height:auto;padding:16px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;background:var(--white);color:var(--ink);box-shadow:0 4px 0 var(--p4);border-radius:24px}.claim svg{width:80px;height:74px}.claim b{font-family:"Baloo 2",sans-serif;font-size:19px}
+.lbl{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 14px;border-radius:99px;background:var(--white);color:var(--deeper);font-weight:600;font-size:14px;box-shadow:0 3px 0 var(--p4);cursor:pointer;margin:0;position:relative}
+.linkb{background:none;box-shadow:none;color:var(--soft);text-decoration:underline;font-weight:500;min-height:40px}
+.pc .acts{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.seg{display:flex;gap:8px;justify-content:center;margin-top:6px}.seg .chip{flex:1;max-width:140px}
+.pc form{text-align:left}
+.tag{display:inline-block;font-size:12px;background:var(--deep);color:#fff;border-radius:99px;padding:2px 10px;font-weight:700}
+.welcome{background:var(--deep);color:#fff;border-radius:24px;padding:14px 16px;margin-bottom:16px}
+</style>
+<section class="page" id="p-ca-nhan">
+  <h2>Hồ sơ của mình</h2>
+  <div class="welcome" id="welcome"></div>
+  <div id="prof"></div>
+</section>
+</main>
+
+<nav class="nav"><div class="in" id="tabs">
+  <a href="#dem-ngay" data-p="dem-ngay"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.3-9-8.6C1.6 8.2 3.6 4.6 7 4.6c2 0 3.4 1 5 2.8 1.6-1.8 3-2.8 5-2.8 3.4 0 5.4 3.6 4 6.8-2 4.3-9 8.6-9 8.6z"/></svg>Đếm ngày</a>
+  <a href="#ky-niem" data-p="ky-niem"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="15" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>Kỷ niệm</a>
+  <a href="#loi-nhan" data-p="loi-nhan"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>Lời nhắn</a>
+  <a href="#vong-quay" data-p="vong-quay"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"/></svg>Vòng quay</a>
+</div></nav>
+
+<style>
+#lb{border:0;padding:0;background:transparent;max-width:96vw;max-height:94vh}#lb::backdrop{background:#2a1218e6}
+#lb img{max-width:96vw;max-height:82vh;display:block;margin:0 auto;border-radius:18px}
+#lb .acts{display:flex;justify-content:center;gap:10px;margin-top:12px}
+.toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%) translateY(20px);opacity:0;background:var(--ink);color:#fff;border-radius:99px;padding:10px 18px;font-size:14px;z-index:9;transition:.25s;pointer-events:none;max-width:90vw;text-align:center}
+.toast.on{opacity:1;transform:translateX(-50%)}
+</style>
+<dialog id="lb"><img id="lbImg" alt="Ảnh kỷ niệm"><div class="acts"><button type="button" class="soft" id="lbPrev">Trước</button><button type="button" id="lbClose">Đóng</button><button type="button" class="soft" id="lbNext">Sau</button></div></dialog>
+<style>
+.dlg{border:0;border-radius:28px;padding:22px;width:min(400px,92vw);background:var(--white);color:var(--ink);box-shadow:0 20px 60px #5a2e3855}
+.dlg::backdrop{background:#5a2e3866}.dlg .acts{display:flex;gap:10px;justify-content:flex-end;margin-top:8px}
+.dlg .pic{display:block;width:90px;height:80px;margin:0 auto 6px}
+</style>
+<dialog class="dlg" id="dateDlg"><form id="dateForm">
+  <svg class="pic" viewBox="0 0 120 110"><use href="#capy"/></svg>
+  <h2 style="text-align:center">Mình yêu nhau từ ngày nào?</h2>
+  <label>Ngày bắt đầu yêu<input type="date" id="fStart" required></label>
+  <div class="hint" id="startMsg"></div>
+  <div class="acts"><button type="button" class="soft" id="dateCancel">Huỷ</button><button type="submit">Lưu</button></div>
+</form></dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="vendor/supabase.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

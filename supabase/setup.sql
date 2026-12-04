@@ -1,0 +1,221 @@
+-- =====================================================================
+-- Yêu ơi – cài đặt Supabase (chạy 1 lần trong SQL Editor → Run)
+-- Chạy lại nhiều lần vẫn an toàn.
+-- =====================================================================
+create extension if not exists pgcrypto;
+
+-- ---------- Bảng ----------
+create table if not exists public.couples(
+  id uuid primary key default gen_random_uuid(),
+  code text unique not null,
+  start_date date,
+  bg text,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.members(
+  couple_id uuid not null references public.couples(id) on delete cascade,
+  slot text not null check (slot in ('p1','p2')),
+  user_id uuid not null,
+  name text not null default '',
+  birthday date,
+  gender text not null default 'nam' check (gender in ('nam','nu')),
+  avatar text,
+  updated_at timestamptz not null default now(),
+  primary key (couple_id, slot)
+);
+create unique index if not exists members_user_uq on public.members(user_id);
+
+-- Mã khôi phục: không ai đọc trực tiếp được, chỉ qua hàm my_recovery()
+create table if not exists public.member_secrets(
+  couple_id uuid not null references public.couples(id) on delete cascade,
+  slot text not null,
+  recovery text not null,
+  primary key (couple_id, slot)
+);
+
+create table if not exists public.moods(
+  couple_id uuid not null references public.couples(id) on delete cascade,
+  slot text not null check (slot in ('p1','p2')),
+  date date not null,
+  mood text not null check (char_length(mood) <= 60),
+  at bigint not null default (extract(epoch from now())*1000)::bigint,
+  primary key (couple_id, slot, date)
+);
+
+create table if not exists public.memories(
+  id uuid primary key default gen_random_uuid(),
+  couple_id uuid not null references public.couples(id) on delete cascade,
+  date date not null,
+  title text not null check (char_length(title) <= 120),
+  note text not null default '' check (char_length(note) <= 600),
+  photos text[] not null default '{}' check (coalesce(array_length(photos,1),0) <= 5),
+  slot text,
+  at bigint not null default (extract(epoch from now())*1000)::bigint
+);
+create index if not exists memories_couple_idx on public.memories(couple_id);
+
+create table if not exists public.notes(
+  id uuid primary key default gen_random_uuid(),
+  couple_id uuid not null references public.couples(id) on delete cascade,
+  text text not null check (char_length(text) <= 400),
+  slot text,
+  at bigint not null default (extract(epoch from now())*1000)::bigint
+);
+create index if not exists notes_couple_idx on public.notes(couple_id, at desc);
+
+create table if not exists public.wheel(
+  couple_id uuid primary key references public.couples(id) on delete cascade,
+  title text not null default 'Vòng quay',
+  items text[] not null default '{}',
+  last jsonb,
+  updated_at timestamptz not null default now()
+);
+
+-- ---------- Hàm hỗ trợ ----------
+create or replace function public.is_member(cid uuid) returns boolean
+language sql security definer set search_path = public stable as $$
+  select exists(select 1 from members where couple_id = cid and user_id = auth.uid())
+$$;
+
+create or replace function public.my_slot(cid uuid) returns text
+language sql security definer set search_path = public stable as $$
+  select slot from members where couple_id = cid and user_id = auth.uid()
+$$;
+
+create or replace function public.new_code(n int) returns text
+language plpgsql as $$
+declare a text := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; r text := ''; i int;
+begin
+  for i in 1..n loop r := r || substr(a, 1 + floor(random()*length(a))::int, 1); end loop;
+  return r;
+end $$;
+
+-- Tạo cặp đôi mới, người tạo là p1
+create or replace function public.create_couple(p_name text, p_gender text) returns text
+language plpgsql security definer set search_path = public as $$
+declare c uuid; k text;
+begin
+  if auth.uid() is null then raise exception 'Chưa đăng nhập'; end if;
+  if exists(select 1 from members where user_id = auth.uid()) then raise exception 'Máy này đã kết nối một cặp đôi'; end if;
+  loop
+    k := new_code(6);
+    exit when not exists(select 1 from couples where code = k);
+  end loop;
+  insert into couples(code) values (k) returning id into c;
+  insert into members(couple_id, slot, user_id, name, gender)
+    values (c, 'p1', auth.uid(), left(coalesce(trim(p_name),''),30), case when p_gender='nu' then 'nu' else 'nam' end);
+  insert into member_secrets values (c, 'p1', new_code(8));
+  insert into wheel(couple_id) values (c);
+  return k;
+end $$;
+
+-- Người thứ hai nhập mã để kết nối, thành p2
+create or replace function public.join_couple(p_code text, p_name text, p_gender text) returns text
+language plpgsql security definer set search_path = public as $$
+declare c uuid;
+begin
+  if auth.uid() is null then raise exception 'Chưa đăng nhập'; end if;
+  select id into c from couples where code = upper(trim(p_code));
+  if c is null then raise exception 'Không tìm thấy mã cặp đôi này'; end if;
+  if exists(select 1 from members where user_id = auth.uid()) then
+    if exists(select 1 from members where user_id = auth.uid() and couple_id = c) then return 'ok'; end if;
+    raise exception 'Máy này đã kết nối một cặp đôi khác';
+  end if;
+  if exists(select 1 from members where couple_id = c and slot = 'p2') then raise exception 'Cặp đôi này đã đủ 2 người'; end if;
+  insert into members(couple_id, slot, user_id, name, gender)
+    values (c, 'p2', auth.uid(), left(coalesce(trim(p_name),''),30), case when p_gender='nam' then 'nam' else 'nu' end);
+  insert into member_secrets values (c, 'p2', new_code(8));
+  return 'ok';
+end $$;
+
+-- Khôi phục trên máy mới bằng mã cặp đôi + mã khôi phục của mình
+create or replace function public.rejoin_couple(p_code text, p_key text) returns text
+language plpgsql security definer set search_path = public as $$
+declare c uuid; s text;
+begin
+  if auth.uid() is null then raise exception 'Chưa đăng nhập'; end if;
+  select id into c from couples where code = upper(trim(p_code));
+  if c is null then raise exception 'Không tìm thấy mã cặp đôi này'; end if;
+  select slot into s from member_secrets where couple_id = c and recovery = upper(trim(p_key));
+  if s is null then raise exception 'Mã khôi phục không đúng'; end if;
+  if exists(select 1 from members where user_id = auth.uid() and not (couple_id = c and slot = s)) then
+    raise exception 'Máy này đã kết nối một cặp đôi khác';
+  end if;
+  update members set user_id = auth.uid(), updated_at = now() where couple_id = c and slot = s;
+  return s;
+end $$;
+
+create or replace function public.my_recovery() returns text
+language sql security definer set search_path = public stable as $$
+  select s.recovery from member_secrets s join members m on m.couple_id = s.couple_id and m.slot = s.slot
+  where m.user_id = auth.uid()
+$$;
+
+revoke all on function public.create_couple(text,text), public.join_couple(text,text,text), public.rejoin_couple(text,text), public.my_recovery() from public, anon;
+grant execute on function public.create_couple(text,text), public.join_couple(text,text,text), public.rejoin_couple(text,text), public.my_recovery(), public.is_member(uuid), public.my_slot(uuid) to authenticated;
+
+-- ---------- Phân quyền (RLS) ----------
+alter table public.couples enable row level security;
+alter table public.members enable row level security;
+alter table public.member_secrets enable row level security;
+alter table public.moods enable row level security;
+alter table public.memories enable row level security;
+alter table public.notes enable row level security;
+alter table public.wheel enable row level security;
+
+do $$ declare t text; p record;
+begin
+  for p in select policyname, tablename from pg_policies where schemaname='public' and policyname like 'yeuoi_%' loop
+    execute format('drop policy %I on public.%I', p.policyname, p.tablename);
+  end loop;
+end $$;
+
+-- Cặp đôi: hai người cùng xem/sửa ngày yêu, ảnh nền
+create policy yeuoi_couples_sel on public.couples for select to authenticated using (is_member(id));
+create policy yeuoi_couples_upd on public.couples for update to authenticated using (is_member(id)) with check (is_member(id));
+
+-- Hồ sơ: cùng xem, mỗi người CHỈ sửa hồ sơ của mình
+create policy yeuoi_members_sel on public.members for select to authenticated using (is_member(couple_id));
+create policy yeuoi_members_upd on public.members for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+-- Tâm trạng: cùng xem, mỗi người chỉ đặt tâm trạng của mình
+create policy yeuoi_moods_sel on public.moods for select to authenticated using (is_member(couple_id));
+create policy yeuoi_moods_ins on public.moods for insert to authenticated with check (slot = my_slot(couple_id));
+create policy yeuoi_moods_upd on public.moods for update to authenticated using (slot = my_slot(couple_id)) with check (slot = my_slot(couple_id));
+
+-- Kỷ niệm, lời nhắn: cùng xem, cùng thêm, cùng xoá
+create policy yeuoi_mem_sel on public.memories for select to authenticated using (is_member(couple_id));
+create policy yeuoi_mem_ins on public.memories for insert to authenticated with check (is_member(couple_id));
+create policy yeuoi_mem_del on public.memories for delete to authenticated using (is_member(couple_id));
+create policy yeuoi_notes_sel on public.notes for select to authenticated using (is_member(couple_id));
+create policy yeuoi_notes_ins on public.notes for insert to authenticated with check (is_member(couple_id) and slot = my_slot(couple_id));
+create policy yeuoi_notes_del on public.notes for delete to authenticated using (is_member(couple_id));
+
+-- Vòng quay
+create policy yeuoi_wheel_sel on public.wheel for select to authenticated using (is_member(couple_id));
+create policy yeuoi_wheel_ins on public.wheel for insert to authenticated with check (is_member(couple_id));
+create policy yeuoi_wheel_upd on public.wheel for update to authenticated using (is_member(couple_id)) with check (is_member(couple_id));
+
+-- ---------- Đồng bộ trực tiếp (Realtime) ----------
+do $$ declare t text;
+begin
+  foreach t in array array['couples','members','moods','memories','notes','wheel'] loop
+    begin
+      execute format('alter publication supabase_realtime add table public.%I', t);
+    exception when duplicate_object then null;
+    end;
+  end loop;
+end $$;
+
+-- ---------- Lưu ảnh (Storage) ----------
+insert into storage.buckets(id, name, public, file_size_limit, allowed_mime_types)
+values ('photos', 'photos', true, 10485760, array['image/jpeg','image/png','image/webp','image/gif'])
+on conflict (id) do nothing;
+
+drop policy if exists yeuoi_photos_ins on storage.objects;
+drop policy if exists yeuoi_photos_del on storage.objects;
+create policy yeuoi_photos_ins on storage.objects for insert to authenticated
+  with check (bucket_id = 'photos' and public.is_member(nullif((storage.foldername(name))[1],'')::uuid));
+create policy yeuoi_photos_del on storage.objects for delete to authenticated
+  using (bucket_id = 'photos' and public.is_member(nullif((storage.foldername(name))[1],'')::uuid));

@@ -1,0 +1,17 @@
+{
+  "name": "Yêu ơi – Đếm ngày yêu",
+  "short_name": "Yêu ơi",
+  "description": "Đếm ngày yêu, kỷ niệm, lời nhắn và vòng quay cho hai người",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#faeaea",
+  "theme_color": "#f8d9d9",
+  "lang": "vi",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -1,0 +1,52 @@
+# Yêu ơi – app đếm ngày yêu cho 2 người
+
+App (PWA) cài lên màn hình chính điện thoại, đồng bộ trực tiếp giữa 2 máy qua Supabase.
+
+Tính năng: đếm ngày yêu, tâm trạng mỗi ngày, nhắc ngày đặc biệt (14/2, 8/3, 20/10, sinh nhật…), kỷ niệm kèm tối đa 5 ảnh, lời nhắn, vòng quay random, hồ sơ cá nhân (ảnh đại diện, ngày sinh, capybara cho nam và mèo cho nữ), ảnh nền cho khu đếm ngày.
+
+## 1. Tạo Supabase (khoảng 5 phút, miễn phí)
+
+1. Vào https://supabase.com → **Start your project** → đăng nhập bằng GitHub → **New project** (đặt tên `yeu-oi`, chọn region **Singapore**, đặt mật khẩu DB tuỳ ý).
+2. **SQL Editor** → **New query** → dán toàn bộ file `supabase/setup.sql` → **Run**. Kết quả phải báo `Success`.
+3. **Authentication → Sign In / Providers** → bật **Allow anonymous sign-ins** → **Save**.
+4. **Project Settings → API** (hoặc *Data API*) → copy **Project URL** và khoá **anon public**.
+5. Mở `config.js`, dán 2 giá trị đó vào `url` và `anonKey`.
+
+> Khoá `anon public` được phép để công khai trong code: dữ liệu đã được khoá bằng RLS, chỉ 2 người trong cặp đôi mới đọc và ghi được. Tuyệt đối **không** dùng khoá `service_role`.
+
+## 2. Đưa lên GitHub Pages
+
+1. Tạo repo **public** tên `yeu-oi`.
+2. Upload toàn bộ file trong thư mục này, giữ nguyên các thư mục `icons/`, `vendor/`, `supabase/`.
+3. **Settings → Pages** → Source: **Deploy from a branch** → Branch `main`, thư mục `/ (root)` → **Save**.
+4. Khoảng 1 phút sau, app chạy ở `https://<tên-github>.github.io/yeu-oi/`.
+
+## 3. Cài lên điện thoại
+
+- **iPhone**: mở link bằng **Safari** → nút Chia sẻ → **Thêm vào MH chính**.
+- **Android**: mở bằng **Chrome** → ⋮ → **Cài đặt ứng dụng** / **Thêm vào màn hình chính**.
+
+Mở app **từ icon trên màn hình chính** rồi mới kết nối, vì trên iPhone app đã cài có bộ nhớ riêng, tách khỏi Safari:
+
+1. Người thứ nhất: **Tạo cặp đôi mới** → nhận mã 6 ký tự.
+2. Người thứ hai: **Nhập mã của người ấy** → xong, hai máy đã đồng bộ.
+
+## Đổi máy hoặc xoá app
+
+Vào hồ sơ (ảnh đại diện góc trên bên phải) → **Xem mã khôi phục của tôi** và lưu lại.
+Trên máy mới: **Khôi phục trên máy mới** → nhập mã cặp đôi và mã khôi phục.
+
+## Cập nhật app
+
+Sửa file rồi push lên repo. Khi sửa nhiều, tăng số trong `sw.js` (`yeu-oi-v1` → `yeu-oi-v2`) để điện thoại tải bản mới.
+
+## Cấu trúc
+
+| File | Vai trò |
+|---|---|
+| `index.html` | Giao diện |
+| `app.js` | Logic, đồng bộ Supabase |
+| `config.js` | URL và anon key Supabase |
+| `sw.js`, `manifest.webmanifest`, `icons/` | PWA: cài lên máy, mở nhanh, offline |
+| `vendor/supabase.js` | Thư viện supabase-js 2.45.4 |
+| `supabase/setup.sql` | Tạo bảng, phân quyền RLS, realtime, storage ảnh |
