@@ -163,7 +163,7 @@ function heartBadge(days, size, label) {
   heartPath(c, ox, oy, hs, WHITE);                                                          // trái tim trắng
   c.setFillColor(new Color("#ffffff", 0.95)); c.fillEllipse(new Rect(ox + hs * 0.2, oy + hs * 0.25, hs * 0.07, hs * 0.07));
   heartPath(c, ox + hs * 0.8, oy - hs * 0.04, hs * 0.16, new Color("#f2b134"));
-  bow(c, ox + hs * 0.7, oy + hs * 0.735, hs * 0.13, -0.3);                                  // nơ phía dưới, lệch phải, hơi nghiêng
+  bow(c, ox + hs * 0.7, oy + hs * 0.79, hs * 0.13, -0.3);                                  // nơ phía dưới, lệch phải, hơi nghiêng
   // chữ: căn giữa theo khối nhìn thấy (chữ số + nhãn), tâm khối ở khoảng 47% chiều cao tim
   const txt = days.toLocaleString("vi-VN"), fs = hs * (txt.length <= 3 ? 0.25 : txt.length <= 5 ? 0.2 : 0.15), ls = hs * 0.088;
   const digitsTop = oy + hs * 0.5 - (fs * 0.7 + hs * 0.035 + ls * 0.75) / 2;
