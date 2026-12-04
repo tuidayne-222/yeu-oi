@@ -415,6 +415,9 @@ body:not([data-screen=app]) .nav,body:not([data-screen=app]) .hb .ib,body:not([d
 .pop .acts{display:flex;gap:8px;justify-content:flex-end}.pop .x2{position:absolute;top:10px;right:10px;width:32px;height:32px;min-height:0;padding:0;border-radius:50%;background:var(--p1);color:var(--deeper);box-shadow:none;font-size:18px;line-height:1}
 .badge{position:absolute;top:2px;left:calc(50% + 6px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#e05570;color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center}
 .nav a{position:relative}
+/* chặn double-tap zoom trên iOS/Android */
+*,*::before,*::after{touch-action:manipulation}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 </style>
 <div class="pop" id="pop" role="alert" aria-live="assertive"><button type="button" class="x2" id="popX" aria-label="Đóng">✕</button>
   <div class="hd"><div class="av2" id="popAv"></div><div><b id="popName"></b><span id="popTime"></span></div></div>
