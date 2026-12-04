@@ -104,24 +104,40 @@ function heartPoints(x, y, size, n) {
   for (let j = 0, i = 0; j < n; j++) { const target = total * j / n; while (len[i + 1] < target) i++; pts.push(new Point(x + raw[i][0] * k, y + raw[i][1] * k)); }
   return pts;
 }
+function bow(c, cx, cy, s, ang) {
+  const co = Math.cos(ang), si = Math.sin(ang);
+  const P = (x, y) => new Point(cx + (x * co - y * si) * s, cy + (x * si + y * co) * s);
+  const shape = (pts, color) => { const p = new Path(); p.move(P(...pts[0]));
+    for (let i = 1; i < pts.length; i++) { const q = pts[i]; if (q.length === 6) p.addCurve(P(q[4], q[5]), P(q[0], q[1]), P(q[2], q[3])); else p.addLine(P(q[0], q[1])); }
+    p.closeSubpath(); c.addPath(p); c.setFillColor(color); c.fillPath(); };
+  const DARK = new Color("#d9536f"), MAIN = new Color("#f27a96"), LIGHT = new Color("#ffc2d1");
+  // đuôi nơ
+  shape([[-0.08, 0.05], [-0.5, 0.95], [-0.3, 0.82], [-0.16, 1.02], [0.06, 0.12]], DARK);
+  shape([[0.08, 0.05], [0.5, 0.95], [0.3, 0.82], [0.16, 1.02], [-0.06, 0.12]], DARK);
+  // hai cánh nơ
+  shape([[0, 0], [-0.25, -0.75, -1.15, -0.85, -1.05, -0.1], [-0.98, 0.55, -0.3, 0.45, 0, 0]], MAIN);
+  shape([[0, 0], [0.25, -0.75, 1.15, -0.85, 1.05, -0.1], [0.98, 0.55, 0.3, 0.45, 0, 0]], MAIN);
+  // nếp gấp và điểm sáng trên cánh
+  shape([[-0.15, -0.02], [-0.45, -0.35, -0.8, -0.4, -0.78, -0.12], [-0.6, 0.05, -0.35, 0.08, -0.15, -0.02]], DARK);
+  shape([[0.15, -0.02], [0.45, -0.35, 0.8, -0.4, 0.78, -0.12], [0.6, 0.05, 0.35, 0.08, 0.15, -0.02]], DARK);
+  shape([[-0.55, -0.55], [-0.75, -0.62, -0.95, -0.55, -0.95, -0.38], [-0.8, -0.45, -0.68, -0.5, -0.55, -0.55]], LIGHT);
+  // nút thắt
+  const k = new Path(); const r = 0.2;
+  k.move(P(-r, 0)); k.addCurve(P(0, -r * 1.1), P(-r, -r * 0.6), P(-r * 0.55, -r * 1.1)); k.addCurve(P(r, 0), P(r * 0.55, -r * 1.1), P(r, -r * 0.6));
+  k.addCurve(P(0, r * 1.1), P(r, r * 0.6), P(r * 0.55, r * 1.1)); k.addCurve(P(-r, 0), P(-r * 0.55, r * 1.1), P(-r, r * 0.6)); k.closeSubpath();
+  c.addPath(k); c.setFillColor(MAIN); c.fillPath();
+  c.setFillColor(LIGHT); c.fillEllipse(new Rect(cx - s * 0.08 + (-0.05 * co) * s, cy - s * 0.1, s * 0.09, s * 0.07));
+}
 function heartBadge(days, size, label) {
   const c = new DrawContext(); c.size = new Size(size, size); c.opaque = false; c.respectScreenScale = true;
   const hs = size * 0.9, ox = (size - hs) / 2, oy = (size - hs) / 2 + size * 0.015;
   // quầng sáng
   [[0.1, 0.14], [0.05, 0.2]].forEach(([g, al]) => { const s2 = hs * (1 + g); heartPath(c, (size - s2) / 2, oy - (s2 - hs) * 0.55, s2, new Color("#ff8fab", al)); });
-  heartPath(c, ox + hs * 0.015, oy + hs * 0.04, hs, new Color("#c95468", 0.3));          // bóng đổ
-  heartPath(c, ox, oy, hs, new Color("#f58fa3"));                                          // viền hồng kẹo
-  const band = hs * 0.1, inner = hs - band * 2;
-  heartPath(c, ox + band, oy + band * 0.82, inner, WHITE);                                 // lòng tim trắng
-  // viền chấm bi trắng trên dải hồng (kiểu đường khâu)
-  const mid = hs - band, dots = heartPoints(ox + band / 2, oy + band * 0.41, mid, 26), r = band * 0.2;
-  c.setFillColor(new Color("#ffffff", 0.95)); dots.forEach(p => c.fillEllipse(new Rect(p.x - r, p.y - r, r * 2, r * 2)));
-  // má hồng + điểm sáng
-  c.setFillColor(new Color("#ffffff", 0.9)); c.fillEllipse(new Rect(ox + hs * 0.22, oy + hs * 0.26, hs * 0.08, hs * 0.08));
-  c.setFillColor(new Color("#f5a3b0", 0.55));
-  c.fillEllipse(new Rect(ox + hs * 0.2, oy + hs * 0.6, hs * 0.09, hs * 0.05)); c.fillEllipse(new Rect(ox + hs * 0.71, oy + hs * 0.6, hs * 0.09, hs * 0.05));
-  heartPath(c, ox + hs * 0.8, oy - hs * 0.04, hs * 0.17, new Color("#f2b134"));
-  heartPath(c, ox - hs * 0.03, oy + hs * 0.6, hs * 0.12, new Color("#ffffff"));
+  heartPath(c, ox + hs * 0.015, oy + hs * 0.04, hs, new Color("#c95468", 0.28));          // bóng đổ
+  heartPath(c, ox, oy, hs, WHITE);                                                          // trái tim trắng
+  c.setFillColor(new Color("#ffffff", 0.95)); c.fillEllipse(new Rect(ox + hs * 0.2, oy + hs * 0.25, hs * 0.07, hs * 0.07));
+  heartPath(c, ox + hs * 0.8, oy - hs * 0.04, hs * 0.16, new Color("#f2b134"));
+  bow(c, ox + hs * 0.67, oy + hs * 0.81, hs * 0.14, 0.32);                                  // nơ phía dưới, lệch phải, hơi nghiêng
   // chữ: căn giữa theo khối nhìn thấy (chữ số + nhãn), tâm khối ở khoảng 47% chiều cao tim
   const txt = days.toLocaleString("vi-VN"), fs = hs * (txt.length <= 3 ? 0.25 : txt.length <= 5 ? 0.2 : 0.15), ls = hs * 0.088;
   const digitsTop = oy + hs * 0.5 - (fs * 0.7 + hs * 0.035 + ls * 0.75) / 2;
