@@ -225,6 +225,45 @@ $('lbNext').addEventListener('click', () => lbGo(1));
 $('lbClose').addEventListener('click', () => $('lb').close());
 
 /* ---------- notes ---------- */
+/* ---------- thông báo đẩy (Web Push) ---------- */
+const VAPID_PUB = 'BNL_3w4YOHA0TG2Jr1S3kiqqhsICFyv2A2BBRz4FKqcDkGvPgNJbCXbYaAibPZxqhPHWGVscEkyza4D1PAWJMIc';
+const b64u = s => { const p = '='.repeat((4 - s.length % 4) % 4), b = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, c => c.charCodeAt(0)); };
+const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent);
+const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+async function pushState() {
+  if (!pushSupported()) return isIOS && !standalone() ? 'need-install' : 'unsupported';
+  if (Notification.permission === 'denied') return 'denied';
+  try { const reg = await navigator.serviceWorker.ready; const sub = await reg.pushManager.getSubscription(); return sub && Notification.permission === 'granted' ? 'on' : 'off'; } catch (e) { return 'off'; }
+}
+async function renderPushCard() {
+  const el = $('pushCard'); if (!el) return;
+  const st = await pushState();
+  const msg = { on: 'Đã bật. Tin nhắn mới của người ấy sẽ hiện trên màn hình khoá điện thoại này.',
+    off: 'Bật để nhận tin nhắn của người ấy ngay cả khi đã tắt app.',
+    denied: 'Bạn đã chặn thông báo. Vào Cài đặt → Thông báo → Yêu ơi để bật lại.',
+    'need-install': 'Trên iPhone, hãy thêm Yêu ơi vào màn hình chính (Safari → Chia sẻ → Thêm vào MH chính), mở app từ icon rồi bật tại đây.',
+    unsupported: 'Trình duyệt này chưa hỗ trợ thông báo đẩy.' }[st];
+  el.innerHTML = '<h3>Thông báo trên điện thoại</h3><p class="hint" style="margin:0 0 10px">' + msg + '</p>' + (st === 'off' ? '<button type="button" id="pushOn">Bật thông báo</button>' : st === 'on' ? '<button type="button" class="soft" id="pushTest">Gửi thử cho mình</button>' : '');
+}
+async function enablePush() {
+  try {
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') { toast('Chưa được cấp quyền thông báo'); renderPushCard(); return; }
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(VAPID_PUB) });
+    const j = sub.toJSON();
+    const { error } = await sb.from('push_subs').upsert({ endpoint: j.endpoint, couple_id: couple.id, slot: me, p256dh: j.keys.p256dh, auth: j.keys.auth }, { onConflict: 'endpoint' });
+    if (error) throw error;
+    toast('Đã bật thông báo'); renderPushCard();
+  } catch (e) { fail(e); }
+}
+function notifyPartner(noteId) { try { if (noteId) sb.functions.invoke('notify', { body: { note_id: noteId } }).catch(() => {}); } catch (e) {} }
+document.addEventListener('click', e => {
+  if (e.target.id === 'pushOn') enablePush();
+  if (e.target.id === 'pushTest') navigator.serviceWorker.ready.then(r => r.showNotification('Yêu ơi', { body: 'Thông báo đang hoạt động ♥', icon: 'icons/icon-192.png' })).catch(() => toast('Không gửi thử được'));
+});
+
 /* ---------- tin nhắn mới: bật lên màn hình người kia ---------- */
 const seenKey = () => 'yeu-seen-' + couple.id;
 const lastSeen = () => +(ls.get(seenKey()) || 0);
@@ -252,10 +291,10 @@ function checkNewNotes() {
 $('popX').addEventListener('click', () => { hidePop(); });
 $('popReply').addEventListener('click', () => { location.hash = 'loi-nhan'; setTimeout(() => $('nText').focus(), 300); });
 $('popHeart').addEventListener('click', async () => {
-  const { error } = await sb.from('notes').insert({ couple_id: couple.id, text: '♥ Thả tim cho tin nhắn của ' + nameOf(me === 'p1' ? 'p2' : 'p1'), slot: me, at: Date.now() });
-  if (error) fail(error); else { toast('Đã thả tim'); markSeen(); loadNotes(); }
+  const { data, error } = await sb.from('notes').insert({ couple_id: couple.id, text: '♥ Thả tim cho tin nhắn của ' + nameOf(me === 'p1' ? 'p2' : 'p1'), slot: me, at: Date.now() }).select('id').single();
+  if (error) fail(error); else { toast('Đã thả tim'); markSeen(); loadNotes(); notifyPartner(data && data.id); }
 });
-addEventListener('hashchange', () => { if (couple && location.hash === '#loi-nhan') markSeen(); else if (couple) updateBadge(); });
+addEventListener('hashchange', () => { if (couple && location.hash === '#loi-nhan') { markSeen(); renderPushCard(); } else if (couple) updateBadge(); });
 
 function renderNotes() {
   const list = [...notes].sort((a, b) => b.at - a.at);
@@ -266,8 +305,8 @@ function renderNotes() {
 }
 $('noteForm').addEventListener('submit', async e => {
   e.preventDefault(); const text = $('nText').value.trim(); if (!text) return;
-  const { error } = await sb.from('notes').insert({ couple_id: couple.id, text: text.slice(0, 300), slot: me, at: Date.now() });
-  if (error) fail(error); else { $('nText').value = ''; toast('Đã gửi'); loadNotes(); }
+  const { data, error } = await sb.from('notes').insert({ couple_id: couple.id, text: text.slice(0, 300), slot: me, at: Date.now() }).select('id').single();
+  if (error) fail(error); else { $('nText').value = ''; toast('Đã gửi'); loadNotes(); notifyPartner(data && data.id); }
 });
 
 /* ---------- wheel ---------- */
@@ -475,6 +514,7 @@ async function afterJoin() {
   screen('app'); setSync(false, 'Đang tải…');
   await loadAll(); subscribe();
   if (!okDate(couple.start_date) && me === 'p1') openDate();
+  renderPushCard();
 }
 async function rpc(fn, args, btn) {
   if (busy) return null; busy = true; if (btn) btn.disabled = true;

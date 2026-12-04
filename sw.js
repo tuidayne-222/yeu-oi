@@ -1,5 +1,5 @@
 // Yêu ơi – service worker: mở app nhanh và offline, dữ liệu vẫn lấy từ Supabase khi có mạng
-const CACHE = 'yeu-oi-v11';
+const CACHE = 'yeu-oi-v12';
 const SHELL = ['./', './index.html', './app.js', './config.js', './vendor/supabase.js', './manifest.webmanifest', './widget-loader.js', './icons/capy.png', './icons/cat.png', './icons/bunny.png', './icons/bear.png', './icons/dog.png', './icons/chick.png',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
@@ -18,4 +18,22 @@ self.addEventListener('fetch', e => {
     // Font và ảnh: cache first
     e.respondWith(caches.match(e.request).then(r => r || fetch(e.request).then(res => { if (res.ok || res.type === 'opaque') { const c = res.clone(); caches.open(CACHE + '-media').then(x => x.put(e.request, c)); } return res; })));
   }
+});
+
+// ---------- Thông báo đẩy: tin nhắn mới ----------
+self.addEventListener('push', e => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (x) { d = { body: e.data ? e.data.text() : '' }; }
+  e.waitUntil(self.registration.showNotification(d.title || 'Yêu ơi', {
+    body: d.body || '', icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: d.tag || 'yeu', renotify: true,
+    data: { url: d.url || './#loi-nhan' }
+  }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const url = new URL((e.notification.data && e.notification.data.url) || './', self.registration.scope).href;
+  e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => {
+    for (const c of cs) { if ('focus' in c) { try { c.navigate(url); } catch (x) {} return c.focus(); } }
+    return clients.openWindow(url);
+  }));
 });

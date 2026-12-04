@@ -243,3 +243,24 @@ language sql security definer set search_path = public stable as $$
   from couples c where c.code = upper(trim(p_code))
 $$;
 grant execute on function public.widget_info(text) to anon, authenticated;
+
+-- ---------- Thông báo đẩy (Web Push) ----------
+create table if not exists public.push_subs(
+  endpoint text primary key,
+  couple_id uuid not null references public.couples(id) on delete cascade,
+  slot text not null check (slot in ('p1','p2')),
+  user_id uuid not null default auth.uid(),
+  p256dh text not null,
+  auth text not null,
+  created_at timestamptz not null default now()
+);
+alter table public.push_subs enable row level security;
+grant select, insert, update, delete on public.push_subs to authenticated;
+drop policy if exists yeuoi_push_sel on public.push_subs;
+drop policy if exists yeuoi_push_ins on public.push_subs;
+drop policy if exists yeuoi_push_upd on public.push_subs;
+drop policy if exists yeuoi_push_del on public.push_subs;
+create policy yeuoi_push_sel on public.push_subs for select to authenticated using (user_id = auth.uid());
+create policy yeuoi_push_ins on public.push_subs for insert to authenticated with check (user_id = auth.uid() and slot = my_slot(couple_id));
+create policy yeuoi_push_upd on public.push_subs for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid() and slot = my_slot(couple_id));
+create policy yeuoi_push_del on public.push_subs for delete to authenticated using (user_id = auth.uid());
