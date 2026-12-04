@@ -25,7 +25,7 @@ const PRESETS = {'Ăn gì hôm nay':['Phở','Bún chả','Lẩu','Cơm tấm','
 const SLOTS = ['p1', 'p2'];
 
 let sb = null, uid = null, couple = null, me = null;
-let prof = {}, mems = [], notes = [], moods = [], wheel = null;
+let prof = {}, mems = [], notes = [], moods = [], wheel = null, sdays = [];
 let busy = false;
 
 /* ---------- toast / sync ---------- */
@@ -103,24 +103,48 @@ function renderHero() {
 
 /* ---------- special days ---------- */
 function nextYearly(m, d, t) { let x = new Date(t.getFullYear(), m - 1, d); if (x < t) x = new Date(t.getFullYear() + 1, m - 1, d); return x; }
+const REMIND_OPTS = [[0, 'Đúng ngày'], [1, 'Trước 1 ngày'], [3, 'Trước 3 ngày'], [7, 'Trước 1 tuần'], [14, 'Trước 2 tuần'], [30, 'Trước 1 tháng']];
 function specials() {
   const t = parse(todayStr()), out = [];
-  FIXED.forEach(([m, d, l, h]) => out.push({ d: nextYearly(m, d, t), l, h }));
-  SLOTS.forEach(s => { const b = prof[s]?.birthday; if (okDate(b)) { const bd = parse(b), x = nextYearly(bd.getMonth() + 1, bd.getDate(), t); out.push({ d: x, l: 'Sinh nhật ' + nameOf(s), h: 'Tròn ' + (x.getFullYear() - bd.getFullYear()) + ' tuổi' }); } });
+  FIXED.forEach(([m, d, l, h]) => out.push({ d: nextYearly(m, d, t), l, h, remind: 7 }));
+  SLOTS.forEach(s => { const b = prof[s]?.birthday; if (okDate(b)) { const bd = parse(b), x = nextYearly(bd.getMonth() + 1, bd.getDate(), t); out.push({ d: x, l: 'Sinh nhật ' + nameOf(s), h: 'Tròn ' + (x.getFullYear() - bd.getFullYear()) + ' tuổi', remind: 7 }); } });
   if (okDate(couple?.start_date)) {
     const s = parse(couple.start_date), days = Math.round((t - s) / DAY);
     const x = nextYearly(s.getMonth() + 1, s.getDate(), t), n = x.getFullYear() - s.getFullYear();
-    if (n > 0) out.push({ d: x, l: 'Kỷ niệm ' + n + ' năm yêu', h: 'Ngày của hai đứa mình' });
+    if (n > 0) out.push({ d: x, l: 'Kỷ niệm ' + n + ' năm yêu', h: 'Ngày của hai đứa mình', remind: 7 });
     const n2 = [100,200,300,500,700,1000,1500,2000,3000,5000,10000].find(n => n >= days);
-    if (n2 != null) out.push({ d: new Date(s.getTime() + n2 * DAY), l: n2 + ' ngày yêu', h: 'Một cột mốc đẹp' });
+    if (n2 != null) out.push({ d: new Date(s.getTime() + n2 * DAY), l: n2 + ' ngày yêu', h: 'Một cột mốc đẹp', remind: 7 });
   }
+  sdays.forEach(sd => {
+    if (!okDate(sd.date)) return;
+    const dd = parse(sd.date), x = sd.yearly ? nextYearly(dd.getMonth() + 1, dd.getDate(), t) : dd;
+    if (x < t) return;
+    const yrs = x.getFullYear() - dd.getFullYear();
+    out.push({ d: x, l: sd.title, h: sd.yearly ? (yrs > 0 ? 'Tròn ' + yrs + ' năm · hằng năm' : 'Lặp lại hằng năm') : 'Một lần', remind: +sd.remind || 0, custom: sd.id });
+  });
   return out.map(o => ({ ...o, left: Math.round((o.d - t) / DAY) })).sort((a, b) => a.left - b.left);
 }
+const remindText = o => o.left === 0 ? 'Hôm nay' : o.left === 1 ? 'Ngày mai' : 'còn ' + o.left + ' ngày';
 function renderSpecial() {
   const list = specials();
-  $('sp').innerHTML = list.slice(0, 8).map(o => `<li class="${o.left <= 7 ? 'soon' : ''}"><div class="d"><b>${pad(o.d.getDate())}</b><i>Th${o.d.getMonth() + 1}</i></div><div class="t"><strong>${esc(o.l)}</strong><span class="meta">${esc(o.h)}</span></div><span class="left">${o.left ? 'còn ' + o.left + ' ngày' : 'Hôm nay'}</span></li>`).join('');
-  $('alerts').innerHTML = list.filter(o => o.left <= 7).slice(0, 2).map(o => `<div class="alert"><b>${o.left ? o.left + ' ngày' : 'Hôm nay'}</b><div><strong>${esc(o.l)}</strong><br><span>${esc(o.h)}</span></div></div>`).join('');
+  const due = o => o.left <= o.remind;
+  $('sp').innerHTML = list.slice(0, 8).map(o => `<li class="${due(o) ? 'soon' : ''}"><div class="d"><b>${pad(o.d.getDate())}</b><i>Th${o.d.getMonth() + 1}</i></div><div class="t"><strong>${o.custom ? '<svg class="mine" viewBox="0 0 24 24"><use href="#hrt"/></svg>' : ''}${esc(o.l)}</strong><span class="meta">${esc(o.h)}</span></div><span class="left">${remindText(o)}</span></li>`).join('');
+  $('alerts').innerHTML = list.filter(due).slice(0, 2).map(o => `<div class="alert"><b>${o.left ? o.left + ' ngày' : 'Hôm nay'}</b><div><strong>${esc(o.l)}</strong><br><span>${esc(o.h)}</span></div></div>`).join('');
+  const mine = [...sdays].sort((x, y) => String(x.date).slice(5).localeCompare(String(y.date).slice(5)));
+  $('sdMine').innerHTML = mine.length ? '<h3 style="margin-top:14px">Ngày hai bạn đã tạo</h3>' + mine.map(sd => `<div class="sdrow"><div><strong>${esc(sd.title)}</strong><span class="meta">${okDate(sd.date) ? (sd.yearly ? esc(fmt(sd.date).slice(0, 5)) + ' hằng năm' : esc(fmt(sd.date))) : ''} · ${esc((REMIND_OPTS.find(r => r[0] === +sd.remind) || [0, 'Đúng ngày'])[1].toLowerCase())}</span></div><button type="button" class="x" data-delsd="${esc(sd.id)}">Xoá</button></div>`).join('') : '';
 }
+$('sdRemind').innerHTML = REMIND_OPTS.map(([v, l]) => `<option value="${v}"${v === 3 ? ' selected' : ''}>${l}</option>`).join('');
+$('sdForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const row = { couple_id: couple.id, title: $('sdTitle').value.trim().slice(0, 60), date: $('sdDate').value, yearly: $('sdYearly').checked, remind: +$('sdRemind').value, slot: me, at: Date.now() };
+  if (!row.title || !okDate(row.date)) { toast('Nhập tên ngày và chọn ngày nhé'); return; }
+  if (!row.yearly && row.date < todayStr()) { toast('Ngày một lần phải từ hôm nay trở đi'); return; }
+  $('sdSave').disabled = true;
+  const { error } = await sb.from('special_days').insert(row);
+  $('sdSave').disabled = false;
+  if (error) { fail(error); return; }
+  $('sdTitle').value = ''; $('sdDate').value = ''; $('sdAdd').open = false; toast('Đã thêm ngày đặc biệt'); loadDays();
+});
 
 /* ---------- moods ---------- */
 const moodOf = (s, date) => moods.find(m => m.slot === s && m.date === date);
@@ -456,6 +480,11 @@ document.addEventListener('click', async e => {
   }
   if (t.id === 'showKey') { const { data, error } = await sb.rpc('my_recovery'); if (error) fail(error); else $('keyOut').textContent = data || ''; return; }
   if (t.dataset.lb) { const m = mems.find(x => x.id === t.dataset.lb); lbList = (m?.photos || []).filter(okPath); lbI = +t.dataset.i; if (lbList.length) { showLb(); try { $('lb').showModal(); } catch (x) {} } return; }
+  if (t.dataset.delsd) {
+    if (t.dataset.sure !== '1') { t.dataset.sure = '1'; t.textContent = 'Bấm lần nữa'; setTimeout(() => { t.dataset.sure = ''; t.textContent = 'Xoá'; }, 4000); return; }
+    t.disabled = true; const { error } = await sb.from('special_days').delete().eq('id', t.dataset.delsd);
+    if (error) { t.disabled = false; fail(error); } else { sdays = sdays.filter(x => x.id !== t.dataset.delsd); renderSpecial(); toast('Đã xoá ngày đặc biệt'); } return;
+  }
   if (t.dataset.delnote) { t.disabled = true; const { error } = await sb.from('notes').delete().eq('id', t.dataset.delnote); if (error) { t.disabled = false; fail(error); } else { notes = notes.filter(n => n.id !== t.dataset.delnote); renderNotes(); } return; }
   if (t.dataset.delmem) {
     const m = mems.find(x => x.id === t.dataset.delmem); if (!m) return;
@@ -490,7 +519,8 @@ async function loadWheel(animate) {
   }
   if (!spinning) showRes();
 }
-async function loadAll() { await Promise.all([loadCouple(), loadMembers(), loadMoods(), loadMems(), loadNotes(), loadWheel(false)]); }
+async function loadDays() { const { data } = await sb.from('special_days').select('id,title,date,yearly,remind,slot,at').eq('couple_id', couple.id).limit(200); if (data) { sdays = data; renderSpecial(); } }
+async function loadAll() { await Promise.all([loadCouple(), loadMembers(), loadMoods(), loadMems(), loadNotes(), loadWheel(false), loadDays()]); }
 
 let chan = null;
 function subscribe() {
@@ -498,7 +528,7 @@ function subscribe() {
   const on = (table, fn) => chan.on('postgres_changes', { event: '*', schema: 'public', table }, fn);
   chan = sb.channel('yeu-' + couple.id);
   on('couples', () => loadCouple()); on('members', () => loadMembers()); on('moods', () => loadMoods());
-  on('memories', () => loadMems()); on('notes', () => loadNotes()); on('wheel', () => loadWheel(true));
+  on('memories', () => loadMems()); on('notes', () => loadNotes()); on('wheel', () => loadWheel(true)); on('special_days', () => loadDays());
   chan.subscribe(st => {
     if (st === 'SUBSCRIBED') setSync(true, 'Đã đồng bộ');
     else if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' || st === 'CLOSED') setSync(false, navigator.onLine ? 'Đang kết nối lại…' : 'Offline');

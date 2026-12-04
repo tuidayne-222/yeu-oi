@@ -273,3 +273,49 @@ revoke all on public.app_secrets from anon, authenticated;
 -- Edge Function (service_role) cần quyền trên các bảng của app
 grant usage on schema public to service_role;
 grant select, insert, update, delete on all tables in schema public to service_role;
+
+-- ---------- Ngày đặc biệt do hai bạn tự tạo ----------
+create table if not exists public.special_days(
+  id uuid primary key default gen_random_uuid(),
+  couple_id uuid not null references public.couples(id) on delete cascade,
+  title text not null check (char_length(title) between 1 and 60),
+  date date not null,
+  yearly boolean not null default true,
+  remind int not null default 3 check (remind in (0, 1, 3, 7, 14, 30)),
+  slot text,
+  at bigint not null default (extract(epoch from now())*1000)::bigint
+);
+create index if not exists special_days_couple_idx on public.special_days(couple_id);
+alter table public.special_days enable row level security;
+grant select, insert, update, delete on public.special_days to authenticated;
+grant select, insert, update, delete on public.special_days to service_role;
+drop policy if exists yeuoi_sd_sel on public.special_days;
+drop policy if exists yeuoi_sd_ins on public.special_days;
+drop policy if exists yeuoi_sd_upd on public.special_days;
+drop policy if exists yeuoi_sd_del on public.special_days;
+create policy yeuoi_sd_sel on public.special_days for select to authenticated using (is_member(couple_id));
+create policy yeuoi_sd_ins on public.special_days for insert to authenticated with check (is_member(couple_id));
+create policy yeuoi_sd_upd on public.special_days for update to authenticated using (is_member(couple_id)) with check (is_member(couple_id));
+create policy yeuoi_sd_del on public.special_days for delete to authenticated using (is_member(couple_id));
+do $$ begin
+  alter publication supabase_realtime add table public.special_days;
+exception when duplicate_object then null;
+end $$;
+
+-- widget_info: thêm ngày sinh và danh sách ngày đặc biệt để widget nhắc nhở
+create or replace function public.widget_info(p_code text) returns json
+language sql security definer set search_path = public stable as $$
+  select json_build_object(
+    'start_date', c.start_date,
+    'bg', c.bg,
+    'p1', (select json_build_object('name', m.name, 'gender', m.gender, 'avatar', m.avatar, 'birthday', m.birthday,
+            'mood', (select mood from moods where couple_id = c.id and slot = 'p1' and date = (now() at time zone 'Asia/Ho_Chi_Minh')::date))
+           from members m where m.couple_id = c.id and m.slot = 'p1'),
+    'p2', (select json_build_object('name', m.name, 'gender', m.gender, 'avatar', m.avatar, 'birthday', m.birthday,
+            'mood', (select mood from moods where couple_id = c.id and slot = 'p2' and date = (now() at time zone 'Asia/Ho_Chi_Minh')::date))
+           from members m where m.couple_id = c.id and m.slot = 'p2'),
+    'special', coalesce((select json_agg(json_build_object('title', sd.title, 'date', sd.date, 'yearly', sd.yearly, 'remind', sd.remind) order by sd.date)
+           from special_days sd where sd.couple_id = c.id), '[]'::json))
+  from couples c where c.code = upper(trim(p_code))
+$$;
+grant execute on function public.widget_info(text) to anon, authenticated;

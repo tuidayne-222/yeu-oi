@@ -48,6 +48,39 @@ function nextMilestone(start, days) {
   list.sort((a, b) => a.left - b.left); return list[0];
 }
 
+/* ---------- ngày đặc biệt & nhắc nhở ---------- */
+const FIXED = [[2,14,"Lễ Tình nhân"],[3,8,"Quốc tế Phụ nữ 8/3"],[3,14,"Valentine Trắng"],[10,20,"Phụ nữ Việt Nam 20/10"],[12,24,"Đêm Giáng sinh"],[1,1,"Năm mới"]];
+function nextYearly(m, dd, t) { let x = new Date(t.getFullYear(), m - 1, dd); if (x < t) x = new Date(t.getFullYear() + 1, m - 1, dd); return x; }
+const okDate = s => /^\d{4}-\d{2}-\d{2}$/.test(String(s || ""));
+function specialDays(d, start, names) {
+  const t = today(), out = [];
+  FIXED.forEach(([m, dd, l]) => out.push({ d: nextYearly(m, dd, t), l, remind: 7 }));
+  ["p1", "p2"].forEach(s => { const b = d[s] && d[s].birthday; if (okDate(b)) { const bd = parse(b); out.push({ d: nextYearly(bd.getMonth() + 1, bd.getDate(), t), l: "Sinh nhật " + names[s], remind: 7 }); } });
+  const days = Math.round((t - start) / 864e5);
+  const ax = nextYearly(start.getMonth() + 1, start.getDate(), t), an = ax.getFullYear() - start.getFullYear();
+  if (an > 0) out.push({ d: ax, l: "Kỷ niệm " + an + " năm yêu", remind: 7 });
+  const n2 = [100,200,300,500,700,1000,1500,2000,3000,5000,10000].find(n => n >= days);
+  if (n2 != null) out.push({ d: new Date(start.getTime() + n2 * 864e5), l: n2 + " ngày yêu", remind: 7 });
+  (Array.isArray(d.special) ? d.special : []).forEach(sd => {
+    if (!okDate(sd.date)) return;
+    const dd = parse(sd.date), x = sd.yearly ? nextYearly(dd.getMonth() + 1, dd.getDate(), t) : dd;
+    if (x >= t) out.push({ d: x, l: String(sd.title || "Ngày đặc biệt"), remind: +sd.remind || 0, custom: true });
+  });
+  return out.map(o => ({ ...o, left: Math.round((o.d - t) / 864e5) })).sort((a, b) => a.left - b.left || (b.custom ? 1 : 0) - (a.custom ? 1 : 0));
+}
+const whenText = o => o.left === 0 ? "Hôm nay" : o.left === 1 ? "Ngày mai" : "Còn " + o.left + " ngày";
+const whenShort = o => o.left === 0 ? "Hôm nay" : o.left === 1 ? "Mai" : o.left + " ngày";
+function reminderChip(stack, o, size, maxW, short) {
+  const c = stack.addStack(); c.backgroundColor = o.left === 0 ? new Color("#e07a8b") : CHIP; c.cornerRadius = size; c.setPadding(3, 8, 3, 10); c.centerAlignContent();
+  if (maxW) c.size = new Size(maxW, 0);
+  let sym = null; try { sym = SFSymbol.named(o.left === 0 ? "party.popper.fill" : "gift.fill"); } catch (e) {}
+  if (!sym) sym = SFSymbol.named("heart.fill");
+  const ic = c.addImage(sym.image); ic.imageSize = new Size(size + 1, size + 1); ic.tintColor = o.left === 0 ? WHITE : new Color("#e07a8b");
+  c.addSpacer(4);
+  text(c, (short ? whenShort(o) : whenText(o)) + " · " + o.l, size, o.left === 0 ? WHITE : INK, "bold");
+  return c;
+}
+
 /* ---------- vẽ ---------- */
 function background(photo, w, h) {
   const c = new DrawContext(); c.size = new Size(w, h); c.opaque = true; c.respectScreenScale = true;
@@ -246,23 +279,36 @@ if (!d || !d.start_date) {
   // người kia bên trái, mình bên phải (theo máy đã sao chép code)
   const ME = CFG.me === "p1" || CFG.me === "p2" ? CFG.me : null;
   const [p1, p2] = ME ? [P(ME === "p1" ? "p2" : "p1"), P(ME)] : [P("p1"), P("p2")];
+  const names = { p1: P("p1").name, p2: P("p2").name };
+  const upcoming = specialDays(d, start, names), due = upcoming.filter(o => o.left <= o.remind);
   const imgOf = async p => { const ph = await loadImg(photoUrl(p.avatar)); return ph ? [ph, false] : [await loadImg(petUrl(p.gender, p.avatar)), true]; };
 
   if (fam === "small") {
     w.setPadding(4, 6, 10, 6);
-    const r = w.addStack(); r.addSpacer(); const h = r.addImage(heartBadge(days, 128, "ngày yêu")); h.imageSize = new Size(128, 128); r.addSpacer();
-    const n = w.addStack(); n.addSpacer(); chip(n, p1.name + " ♥ " + p2.name, 12, DEEP); n.addSpacer();
+    const HSs = due.length ? 118 : 128;
+    const r = w.addStack(); r.addSpacer(); const h = r.addImage(heartBadge(days, HSs, "ngày yêu")); h.imageSize = new Size(HSs, HSs); r.addSpacer();
+    const n = w.addStack(); n.addSpacer();
+    if (due.length) reminderChip(n, due[0], 11, 0, true); else chip(n, p1.name + " ♥ " + p2.name, 12, DEEP);
+    n.addSpacer();
   } else {
     const big = fam === "large";
     const [i1, pet1] = await imgOf(p1), [i2, pet2] = await imgOf(p2);
-    const AV = big ? 76 : 58, HS = big ? 136 : 122, NS = big ? 18 : 16, CW = big ? 98 : 96;
+    const AV = big ? 76 : (due.length ? 54 : 58), HS = big ? 136 : 122, NS = big ? 18 : (due.length ? 15 : 16), CW = big ? 98 : (due.length ? 88 : 96);
     w.setPadding(big ? 14 : 6, 6, big ? 14 : 6, 6);
     if (big) { const hd = w.addStack(); hd.centerAlignContent(); const hi = hd.addImage(SFSymbol.named("heart.fill").image); hi.imageSize = new Size(15, 15); hi.tintColor = DEEP; hd.addSpacer(5); text(hd, "Yêu ơi", 16, DEEP, "heavy"); w.addSpacer(); }
     else w.addSpacer();
     const row = w.addStack(); row.centerAlignContent();
     person(row, p1, i1, pet1, AV, NS, CW);
     row.addSpacer();
-    const hb = row.addImage(heartBadge(days, HS, "ngày yêu")); hb.imageSize = new Size(HS, HS);
+    if (!big && due.length) {
+      // cỡ vừa: tim nhỏ lại một chút, nhắc nhở nằm ngay dưới tim
+      const mid = row.addStack(); mid.layoutVertically(); mid.centerAlignContent();
+      const hr = mid.addStack(); hr.addSpacer(); const hb = hr.addImage(heartBadge(days, 104, "ngày yêu")); hb.imageSize = new Size(104, 104); hr.addSpacer();
+      const rc = mid.addStack(); rc.addSpacer(); reminderChip(rc, due[0], 10, 132, true); rc.addSpacer();
+      mid.size = new Size(134, 0);
+    } else {
+      const hb = row.addImage(heartBadge(days, HS, "ngày yêu")); hb.imageSize = new Size(HS, HS);
+    }
     row.addSpacer();
     person(row, p2, i2, pet2, AV, NS, CW);
     w.addSpacer();
@@ -276,8 +322,9 @@ if (!d || !d.start_date) {
         const t2 = b.addStack(); t2.addSpacer(); text(t2, l, 12, SOFT, "bold"); t2.addSpacer();
       });
       cl.addSpacer();
-      const m = nextMilestone(start, days);
-      if (m) { w.addSpacer(10); const ms = w.addStack(); ms.addSpacer(); chip(ms, "Còn " + m.left + " ngày đến " + m.label, 13, DEEP); ms.addSpacer(); }
+      // cỡ lớn: tối đa 2 nhắc nhở; chưa đến hạn nhắc thì hiện ngày đặc biệt gần nhất
+      const show = due.length ? due.slice(0, 2) : upcoming.slice(0, 1);
+      show.forEach(o => { w.addSpacer(8); const rs = w.addStack(); rs.addSpacer(); if (due.length) reminderChip(rs, o, 13); else chip(rs, whenText(o) + " đến " + o.l, 13, DEEP); rs.addSpacer(); });
       w.addSpacer();
     }
   }
