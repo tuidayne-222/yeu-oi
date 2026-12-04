@@ -64,18 +64,16 @@ function background(photo, w, h) {
   const seed = Math.floor(Date.now() / 9e5); let s = seed % 2147483647 || 7;
   const rnd = () => (s = s * 16807 % 2147483647) / 2147483647;
   const cols = ["#ffffff", "#ffffff", "#ffffff", "#e07a8b", "#f58fa3", "#ff6f91"];
-  const n = Math.round(w * h / 1700);
+  // chỉ rải tim nhỏ quanh hai bên (gần ảnh đại diện), chừa trống phần giữa cho trái tim đếm ngày
+  const n = Math.round(h / 9);
   for (let i = 0; i < n; i++) {
-    const x = rnd() * w, y = rnd() * h, up = 1 - y / h;               // càng lên cao càng nhỏ, càng mờ: như đang bay lên
-    const big = rnd() < 0.18;
-    const size = (big ? 18 + rnd() * 10 : 8 + rnd() * 10) * (1 - up * 0.4);
-    const a = (big ? 0.75 : 0.55 + rnd() * 0.4) * (1 - up * 0.45);
+    const side = i % 2, x = side ? w * (0.74 + rnd() * 0.24) : w * (0.02 + rnd() * 0.24), y = rnd() * h, up = 1 - y / h;
+    const size = (7 + rnd() * 7) * (1 - up * 0.35);
+    const a = (0.55 + rnd() * 0.4) * (1 - up * 0.4);
     const col = cols[Math.floor(rnd() * cols.length)];
-    heartPath(c, x - size / 2 + 1, y - size / 2 + 1.5, size, new Color("#c95468", a * 0.25));  // bóng nhẹ cho nổi trên ảnh
+    heartPath(c, x - size / 2 + 0.8, y - size / 2 + 1.2, size, new Color("#c95468", a * 0.22));
     heartPath(c, x - size / 2, y - size / 2, size, new Color(col, a));
-    // vệt bay: 2 tim nhỏ dần phía dưới
-    if (big || rnd() < 0.3) for (let k = 1; k <= 2; k++) { const s2 = size * (0.45 - k * 0.12); heartPath(c, x - s2 / 2 + (k % 2 ? 4 : -4), y + size * 0.55 * k, s2, new Color(col, a * (0.6 - k * 0.2))); }
-    if (rnd() < 0.4) { const d = 2.5 + rnd() * 2.5; c.setFillColor(new Color("#ffffff", Math.min(1, a + 0.2))); c.fillEllipse(new Rect(x + size * 0.55, y - size * 0.85, d, d)); }
+    if (rnd() < 0.35) { const d = 2 + rnd() * 2; c.setFillColor(new Color("#ffffff", Math.min(1, a + 0.2))); c.fillEllipse(new Rect(x + size * 0.55, y - size * 0.8, d, d)); }
   }
   return c.getImage();
 }
@@ -163,7 +161,6 @@ function heartBadge(days, size, label) {
   heartPath(c, ox, oy, hs, WHITE);                                                          // trái tim trắng
   c.setFillColor(new Color("#ffffff", 0.95)); c.fillEllipse(new Rect(ox + hs * 0.2, oy + hs * 0.25, hs * 0.07, hs * 0.07));
   heartPath(c, ox + hs * 0.8, oy - hs * 0.04, hs * 0.16, new Color("#f2b134"));
-  bow(c, ox + hs * 0.7, oy + hs * 0.79, hs * 0.13, -0.3);                                  // nơ phía dưới, lệch phải, hơi nghiêng
   // chữ: căn giữa theo khối nhìn thấy (chữ số + nhãn), tâm khối ở khoảng 47% chiều cao tim
   const txt = days.toLocaleString("vi-VN"), fs = hs * (txt.length <= 3 ? 0.25 : txt.length <= 5 ? 0.2 : 0.15), ls = hs * 0.088;
   const digitsTop = oy + hs * 0.5 - (fs * 0.7 + hs * 0.035 + ls * 0.75) / 2;
@@ -195,6 +192,19 @@ function avatar(stack, img, isPet, sz) {
   if (img) { const i = inner.addImage(img); if (isPet) i.applyFittingContentMode(); else i.applyFillingContentMode(); if (!isPet) { i.imageSize = new Size(sz, sz); i.cornerRadius = sz / 2; } }
   return ring;
 }
+const MOOD_SF = { "đang yêu": "heart.fill", "đang nhớ": "drop.fill", "đang đói": "fork.knife", "muốn ôm": "hands.sparkles.fill", "muốn hôn": "mouth.fill",
+  "vui vẻ": "face.smiling.fill", "buồn ngủ": "moon.zzz.fill", "đang dỗi": "cloud.bolt.fill", "hơi buồn": "cloud.rain.fill", "bận rộn": "briefcase.fill",
+  "không khỏe": "thermometer.medium", "phấn khích": "sparkles" };
+const moodLabel = t => String(t || "").replace(/^[^\p{L}\p{N}]+/u, "").trim();
+function moodChip(stack, mood, size) {
+  const c = stack.addStack(); c.backgroundColor = mood ? CHIP : new Color("#ffffff", 0.6); c.cornerRadius = size; c.setPadding(3, 7, 3, 9); c.centerAlignContent();
+  const label = mood ? moodLabel(mood) : "chưa đặt";
+  let sym = null; try { sym = SFSymbol.named(MOOD_SF[label.toLowerCase()] || "heart.fill"); } catch (e) {}
+  if (!sym) sym = SFSymbol.named("heart.fill");
+  const ic = c.addImage(sym.image); ic.imageSize = new Size(size + 1, size + 1); ic.tintColor = mood ? new Color("#e07a8b") : SOFT;
+  c.addSpacer(3); text(c, label, size, mood ? INK : SOFT, "bold");
+  return c;
+}
 function person(stack, p, img, isPet, sz, nameSize, colW) {
   const col = stack.addStack(); col.layoutVertically(); col.size = new Size(colW, 0);
   const a = col.addStack(); a.addSpacer(); avatar(a, img, isPet, sz); a.addSpacer();
@@ -202,7 +212,7 @@ function person(stack, p, img, isPet, sz, nameSize, colW) {
   const n = col.addStack(); n.addSpacer(); text(n, p.name, nameSize, INK, "heavy", true); n.addSpacer();
   col.addSpacer(4);
   const m = col.addStack(); m.addSpacer();
-  const ch = chip(m, p.mood || "♡ chưa đặt", nameSize * 0.68, p.mood ? INK : SOFT); if (!p.mood) ch.backgroundColor = new Color("#ffffff", 0.6);
+  moodChip(m, p.mood, nameSize * 0.68);
   m.addSpacer();
   return col;
 }

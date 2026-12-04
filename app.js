@@ -13,7 +13,13 @@ const okPath = p => /^[0-9a-f-]{36}\/[A-Za-z0-9_.-]{1,80}$/.test(String(p || '')
 const DAY = 864e5;
 const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }, del: k => { try { localStorage.removeItem(k); } catch (e) {} } };
 
-const MOODS = [['🥰','Đang yêu'],['🥺','Đang nhớ'],['🤤','Đang đói'],['🤗','Muốn ôm'],['😘','Muốn hôn'],['😊','Vui vẻ'],['😴','Buồn ngủ'],['😤','Đang dỗi'],['😢','Hơi buồn'],['💼','Bận rộn'],['🤒','Không khỏe'],['🥳','Phấn khích']];
+const MOODS = [['yeu','Đang yêu'],['nho','Đang nhớ'],['doi','Đang đói'],['om','Muốn ôm'],['hon','Muốn hôn'],['vui','Vui vẻ'],['ngu','Buồn ngủ'],['gian','Đang dỗi'],['buon','Hơi buồn'],['ban','Bận rộn'],['benh','Không khỏe'],['hype','Phấn khích']];
+const moodLabel = t => String(t || '').replace(/^[^\p{L}\p{N}]+/u, '').trim();
+const moodKey = t => { const l = moodLabel(t).toLowerCase(); const m = MOODS.find(([, x]) => l === x.toLowerCase()); return m ? m[0] : 'khac'; };
+const moodHtml = t => `<svg class="mi" viewBox="0 0 24 24"><use href="#md-${moodKey(t)}"/></svg>${esc(moodLabel(t))}`;
+function fitText(el, max, min) { if (!el) return; el.style.fontSize = max + 'px'; let s = max; while (s > min && el.scrollWidth > el.clientWidth + 1) { s -= 0.5; el.style.fontSize = s + 'px'; } }
+function fitHero() { ['n1', 'n2'].forEach(id => fitText($(id), 20, 9)); ['m1', 'm2'].forEach(id => fitText($(id), 13, 8)); document.querySelectorAll('.mbox b').forEach(el => fitText(el, 16, 10)); }
+addEventListener('resize', () => { if (couple) fitHero(); });
 const FIXED = [[2,14,'Lễ Tình nhân','Hẹn hò và tặng quà nhé'],[3,8,'Quốc tế Phụ nữ 8/3','Chuẩn bị hoa và quà nhé'],[3,14,'Valentine Trắng','Đáp lễ quà Valentine'],[10,20,'Phụ nữ Việt Nam 20/10','Chuẩn bị hoa và quà nhé'],[12,24,'Đêm Giáng sinh','Lên kế hoạch đi chơi'],[1,1,'Năm mới','Cùng đón năm mới']];
 const PRESETS = {'Ăn gì hôm nay':['Phở','Bún chả','Lẩu','Cơm tấm','Pizza','Sushi','Bánh mì','Gà rán'],'Ai rửa bát':['Anh','Em','Oẳn tù tì','Cùng rửa'],'Đi đâu chơi':['Xem phim','Cà phê','Công viên','Trung tâm thương mại','Ở nhà nấu ăn','Đi dạo'],'Phạt gì':['Massage 10 phút','Mua trà sữa','Hát một bài','Ôm 1 phút','Rửa bát','Kể chuyện cười']};
 const SLOTS = ['p1', 'p2'];
@@ -88,6 +94,7 @@ function tick() {
 }
 function renderHero() {
   heroOrder().forEach((s, i) => { $('av' + (i + 1)).innerHTML = avHtml(s); $('n' + (i + 1)).textContent = nameOf(s); });
+  fitHero();
   $('sinceBtn').textContent = okDate(couple?.start_date) ? 'Yêu nhau từ ' + fmt(couple.start_date) : 'Bấm để đặt ngày bắt đầu yêu';
   const bg = imgUrl(couple?.bg);
   $('heroBg').style.backgroundImage = bg ? `url("${bg.replace(/"/g, '%22')}")` : '';
@@ -119,14 +126,15 @@ function renderSpecial() {
 const moodOf = (s, date) => moods.find(m => m.slot === s && m.date === date);
 function renderMood() {
   const t = todayStr();
-  heroOrder().forEach((s, i) => { const m = moodOf(s, t), el = $('m' + (i + 1)); el.textContent = m ? m.mood : ''; el.style.visibility = m ? '' : 'hidden'; });
-  $('moodNow').innerHTML = SLOTS.map(s => { const m = moodOf(s, t); return `<div class="mbox">${petSvg(s)}<div><span>${esc(nameOf(s))}${s === me ? ' (bạn)' : ''}</span><b>${m ? esc(m.mood) : 'Chưa đặt'}</b></div></div>`; }).join('');
+  heroOrder().forEach((s, i) => { const m = moodOf(s, t), el = $('m' + (i + 1)); el.innerHTML = m ? moodHtml(m.mood) : ''; el.style.visibility = m ? '' : 'hidden'; });
+  fitHero();
+  $('moodNow').innerHTML = heroOrder().map(s => { const m = moodOf(s, t); return `<div class="mbox">${petSvg(s)}<div><span>${esc(nameOf(s))}${s === me ? ' (bạn)' : ''}</span><b>${m ? moodHtml(m.mood) : 'Chưa đặt'}</b></div></div>`; }).join('');
   const cur = me && moodOf(me, t);
   $('moodAsk').textContent = 'Hôm nay ' + nameOf(me) + ' thế nào?';
-  $('moodChips').innerHTML = MOODS.map(([e, l]) => { const v = e + ' ' + l; return `<button type="button" class="chip${cur && cur.mood === v ? ' on' : ''}" data-mood="${esc(v)}">${esc(v)}</button>`; }).join('');
+  $('moodChips').innerHTML = MOODS.map(([k, l]) => `<button type="button" class="chip${cur && moodLabel(cur.mood) === l ? ' on' : ''}" data-mood="${esc(l)}"><svg class="mi" viewBox="0 0 24 24"><use href="#md-${k}"/></svg>${esc(l)}</button>`).join('');
   const dates = []; for (let i = 1; i <= 6; i++) { const d = new Date(); d.setDate(d.getDate() - i); dates.push(ds(d)); }
   const rows = dates.filter(d => SLOTS.some(s => moodOf(s, d)));
-  $('moodHist').innerHTML = rows.length ? `<tr><th>Mấy ngày qua</th><th>${esc(nameOf('p1'))}</th><th>${esc(nameOf('p2'))}</th></tr>` + rows.map(d => `<tr><td class="meta">${esc(fmt(d).slice(0, 5))}</td>${SLOTS.map(s => `<td>${esc(moodOf(s, d)?.mood || '—')}</td>`).join('')}</tr>`).join('') : '';
+  $('moodHist').innerHTML = rows.length ? `<tr><th>Mấy ngày qua</th><th>${esc(nameOf('p1'))}</th><th>${esc(nameOf('p2'))}</th></tr>` + rows.map(d => `<tr><td class="meta">${esc(fmt(d).slice(0, 5))}</td>${SLOTS.map(s => { const m = moodOf(s, d); return `<td>${m ? '<span style="display:inline-flex;align-items:center;gap:4px">' + moodHtml(m.mood).replace('class="mi"', 'class="mi" style="width:18px;height:18px"') + '</span>' : '—'}</td>`; }).join('')}</tr>`).join('') : '';
 }
 async function saveMood(v) {
   v = String(v).trim().slice(0, 40); if (!v) return; const date = todayStr();
@@ -217,6 +225,38 @@ $('lbNext').addEventListener('click', () => lbGo(1));
 $('lbClose').addEventListener('click', () => $('lb').close());
 
 /* ---------- notes ---------- */
+/* ---------- tin nhắn mới: bật lên màn hình người kia ---------- */
+const seenKey = () => 'yeu-seen-' + couple.id;
+const lastSeen = () => +(ls.get(seenKey()) || 0);
+const markSeen = () => { const mx = Math.max(0, ...notes.filter(n => n.slot !== me).map(n => +n.at || 0)); if (mx > lastSeen()) ls.set(seenKey(), String(mx)); updateBadge(); hidePop(); };
+const unread = () => notes.filter(n => n.slot && n.slot !== me && (+n.at || 0) > lastSeen());
+function updateBadge() { const n = location.hash === '#loi-nhan' ? 0 : unread().length; $('badge').hidden = !n; $('badge').textContent = n > 9 ? '9+' : n; }
+let popShown = 0, popT;
+function showPop(n) {
+  if (!n || n.at === popShown) return; popShown = n.at;
+  const t = new Date(+n.at || 0);
+  $('popAv').innerHTML = avHtml(n.slot).replace(/<svg class="pet"[\s\S]*$/, '');
+  $('popName').textContent = nameOf(n.slot) + ' nhắn cho bạn';
+  $('popTime').textContent = pad(t.getHours()) + ':' + pad(t.getMinutes()) + ' · ' + pad(t.getDate()) + '/' + pad(t.getMonth() + 1);
+  $('popText').textContent = n.text;
+  $('pop').classList.add('on');
+  try { navigator.vibrate && navigator.vibrate([60, 40, 60]); } catch (e) {}
+  clearTimeout(popT); popT = setTimeout(hidePop, 15000);
+}
+function hidePop() { $('pop').classList.remove('on'); }
+function checkNewNotes() {
+  updateBadge();
+  if (location.hash === '#loi-nhan' && !document.hidden) { markSeen(); return; }
+  const u = unread(); if (u.length) showPop(u.sort((a, b) => b.at - a.at)[0]);
+}
+$('popX').addEventListener('click', () => { hidePop(); });
+$('popReply').addEventListener('click', () => { location.hash = 'loi-nhan'; setTimeout(() => $('nText').focus(), 300); });
+$('popHeart').addEventListener('click', async () => {
+  const { error } = await sb.from('notes').insert({ couple_id: couple.id, text: '♥ Thả tim cho tin nhắn của ' + nameOf(me === 'p1' ? 'p2' : 'p1'), slot: me, at: Date.now() });
+  if (error) fail(error); else { toast('Đã thả tim'); markSeen(); loadNotes(); }
+});
+addEventListener('hashchange', () => { if (couple && location.hash === '#loi-nhan') markSeen(); else if (couple) updateBadge(); });
+
 function renderNotes() {
   const list = [...notes].sort((a, b) => b.at - a.at);
   $('notes').innerHTML = list.length ? list.map(n => {
@@ -396,7 +436,7 @@ async function loadMembers() {
 }
 async function loadMoods() { const { data } = await sb.from('moods').select('slot,date,mood,at').eq('couple_id', couple.id).order('at', { ascending: false }).limit(40); if (data) { moods = data; renderMood(); } }
 async function loadMems() { const { data } = await sb.from('memories').select('id,date,title,note,photos,slot,at').eq('couple_id', couple.id).order('date', { ascending: false }).limit(500); if (data) { mems = data; renderMem(); } }
-async function loadNotes() { const { data } = await sb.from('notes').select('id,text,slot,at').eq('couple_id', couple.id).order('at', { ascending: false }).limit(100); if (data) { notes = data; renderNotes(); } }
+async function loadNotes() { const { data } = await sb.from('notes').select('id,text,slot,at').eq('couple_id', couple.id).order('at', { ascending: false }).limit(100); if (data) { notes = data; renderNotes(); checkNewNotes(); } }
 async function loadWheel(animate) {
   const { data } = await sb.from('wheel').select('title,items,last').eq('couple_id', couple.id).maybeSingle();
   const prevItems = items().join('|'); const l = data?.last;
