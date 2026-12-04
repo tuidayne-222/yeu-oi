@@ -155,6 +155,11 @@ $$;
 revoke all on function public.create_couple(text,text), public.join_couple(text,text,text), public.rejoin_couple(text,text), public.my_recovery() from public, anon;
 grant execute on function public.create_couple(text,text), public.join_couple(text,text,text), public.rejoin_couple(text,text), public.my_recovery(), public.is_member(uuid), public.my_slot(uuid) to authenticated;
 
+-- ---------- Quyền truy cập bảng (cần khi tắt "Grant API access to new tables automatically") ----------
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on public.couples, public.members, public.moods, public.memories, public.notes, public.wheel to authenticated;
+revoke all on public.member_secrets from anon, authenticated;
+
 -- ---------- Phân quyền (RLS) ----------
 alter table public.couples enable row level security;
 alter table public.members enable row level security;
