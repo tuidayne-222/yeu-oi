@@ -610,5 +610,14 @@ $('retry').addEventListener('click', start);
 $('resetCfg').addEventListener('click', () => { ls.del('yeu-url'); ls.del('yeu-key'); location.reload(); });
 start();
 
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js').catch(() => {});
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  // Có bản mới: service worker mới tự kích hoạt, trang tải lại 1 lần để dùng giao diện mới ngay
+  let reloaded = false;
+  const hadCtrl = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadCtrl && !reloaded) { reloaded = true; location.reload(); } });
+  navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(reg => {
+    reg.update().catch(() => {});
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
+  }).catch(() => {});
+}
 })();
