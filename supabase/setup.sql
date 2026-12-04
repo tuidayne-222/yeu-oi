@@ -379,7 +379,7 @@ begin
   c := (m->>'couple_id')::uuid; s := m->>'slot';
   select token into t from device_links where couple_id = c and slot = s;
   if t is null then
-    t := encode(gen_random_bytes(18), 'hex');
+    t := replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', '');
     insert into device_links(couple_id, slot, token) values (c, s, t);
   end if;
   return t;
