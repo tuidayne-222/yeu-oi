@@ -233,10 +233,11 @@ create or replace function public.widget_info(p_code text) returns json
 language sql security definer set search_path = public stable as $$
   select json_build_object(
     'start_date', c.start_date,
-    'p1', (select json_build_object('name', m.name, 'gender', m.gender,
+    'bg', c.bg,
+    'p1', (select json_build_object('name', m.name, 'gender', m.gender, 'avatar', m.avatar,
             'mood', (select mood from moods where couple_id = c.id and slot = 'p1' and date = (now() at time zone 'Asia/Ho_Chi_Minh')::date))
            from members m where m.couple_id = c.id and m.slot = 'p1'),
-    'p2', (select json_build_object('name', m.name, 'gender', m.gender,
+    'p2', (select json_build_object('name', m.name, 'gender', m.gender, 'avatar', m.avatar,
             'mood', (select mood from moods where couple_id = c.id and slot = 'p2' and date = (now() at time zone 'Asia/Ho_Chi_Minh')::date))
            from members m where m.couple_id = c.id and m.slot = 'p2'))
   from couples c where c.code = upper(trim(p_code))

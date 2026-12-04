@@ -285,7 +285,7 @@ function widgetCard() {
       <li>Cài app miễn phí <b>Scriptable</b> trên App Store.</li>
       <li>Bấm <b>Sao chép code widget</b> bên dưới.</li>
       <li>Mở Scriptable → nút <b>+</b> → dán code → bấm tên ở trên cùng, đổi thành <b>Yêu ơi</b> → <b>Done</b>.</li>
-      <li>Ra màn hình chính, giữ một chỗ trống → <b>Sửa → Thêm tiện ích</b> → chọn <b>Scriptable</b> (cỡ nhỏ hoặc vừa) → <b>Thêm</b>.</li>
+      <li>Ra màn hình chính, giữ một chỗ trống → <b>Sửa → Thêm tiện ích</b> → chọn <b>Scriptable</b> (cỡ nhỏ, vừa hoặc lớn) → <b>Thêm</b>.</li>
       <li>Giữ widget → <b>Sửa tiện ích</b> → Script: chọn <b>Yêu ơi</b>.</li>
     </ol>
     <button type="button" id="copyWidget">Sao chép code widget</button>
