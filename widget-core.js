@@ -71,13 +71,13 @@ function specialDays(d, start, names) {
 const whenText = o => o.left === 0 ? "Hôm nay" : o.left === 1 ? "Ngày mai" : "Còn " + o.left + " ngày";
 const whenShort = o => o.left === 0 ? "Hôm nay" : o.left === 1 ? "Mai" : o.left + " ngày";
 function reminderChip(stack, o, size, maxW, short) {
+  const lim = maxW ? 12 : 99, lbl = o.l.length > lim ? o.l.slice(0, lim - 1).trim() + "…" : o.l;
   const c = stack.addStack(); c.backgroundColor = o.left === 0 ? new Color("#e07a8b") : CHIP; c.cornerRadius = size; c.setPadding(3, 8, 3, 10); c.centerAlignContent();
-  if (maxW) c.size = new Size(maxW, 0);
   let sym = null; try { sym = SFSymbol.named(o.left === 0 ? "party.popper.fill" : "gift.fill"); } catch (e) {}
   if (!sym) sym = SFSymbol.named("heart.fill");
   const ic = c.addImage(sym.image); ic.imageSize = new Size(size + 1, size + 1); ic.tintColor = o.left === 0 ? WHITE : new Color("#e07a8b");
   c.addSpacer(4);
-  text(c, (short ? whenShort(o) : whenText(o)) + " · " + o.l, size, o.left === 0 ? WHITE : INK, "bold");
+  text(c, (short ? whenShort(o) : whenText(o)) + " · " + lbl, size, o.left === 0 ? WHITE : INK, "bold");
   return c;
 }
 
@@ -230,12 +230,20 @@ const MOOD_SF = { "đang yêu": "heart.fill", "đang nhớ": "drop.fill", "đang
   "không khỏe": "thermometer.medium", "phấn khích": "sparkles" };
 const moodLabel = t => String(t || "").replace(/^[^\p{L}\p{N}]+/u, "").trim();
 function moodChip(stack, mood, size) {
-  const c = stack.addStack(); c.backgroundColor = mood ? CHIP : new Color("#ffffff", 0.6); c.cornerRadius = size; c.setPadding(3, 7, 3, 9); c.centerAlignContent();
-  const label = mood ? moodLabel(mood) : "chưa đặt";
+  // chưa đặt tâm trạng: giữ chỗ trong suốt (không hiện gì) để hai bên vẫn thẳng hàng
+  const c = stack.addStack(); c.cornerRadius = size; c.setPadding(3, 6, 3, 8); c.centerAlignContent();
+  if (!mood) {
+    c.backgroundColor = new Color("#ffffff", 0);
+    const ic = c.addImage(SFSymbol.named("heart.fill").image); ic.imageSize = new Size(size + 1, size + 1); ic.tintColor = new Color("#ffffff", 0);
+    const t = c.addText(" "); t.font = Font.boldRoundedSystemFont(size); return c;
+  }
+  c.backgroundColor = CHIP;
+  const label = moodLabel(mood);
   let sym = null; try { sym = SFSymbol.named(MOOD_SF[label.toLowerCase()] || "heart.fill"); } catch (e) {}
   if (!sym) sym = SFSymbol.named("heart.fill");
-  const ic = c.addImage(sym.image); ic.imageSize = new Size(size + 1, size + 1); ic.tintColor = mood ? new Color("#e07a8b") : SOFT;
-  c.addSpacer(3); text(c, label, size, mood ? INK : SOFT, "bold");
+  const ic = c.addImage(sym.image); ic.imageSize = new Size(size + 1, size + 1); ic.tintColor = new Color("#e07a8b");
+  c.addSpacer(3);
+  const t = text(c, label, size, INK, "bold"); t.minimumScaleFactor = 0.7;
   return c;
 }
 function person(stack, p, img, isPet, sz, nameSize, colW) {
@@ -245,7 +253,7 @@ function person(stack, p, img, isPet, sz, nameSize, colW) {
   const n = col.addStack(); n.addSpacer(); text(n, p.name, nameSize, INK, "heavy", true); n.addSpacer();
   col.addSpacer(4);
   const m = col.addStack(); m.addSpacer();
-  moodChip(m, p.mood, nameSize * 0.68);
+  moodChip(m, p.mood, Math.round(nameSize * 0.82));
   m.addSpacer();
   return col;
 }
@@ -288,12 +296,12 @@ if (!d || !d.start_date) {
     const HSs = due.length ? 118 : 128;
     const r = w.addStack(); r.addSpacer(); const h = r.addImage(heartBadge(days, HSs, "ngày yêu")); h.imageSize = new Size(HSs, HSs); r.addSpacer();
     const n = w.addStack(); n.addSpacer();
-    if (due.length) reminderChip(n, due[0], 11, 0, true); else chip(n, p1.name + " ♥ " + p2.name, 12, DEEP);
+    if (due.length) reminderChip(n, due[0], 11, 150, true); else chip(n, p1.name + " ♥ " + p2.name, 12, DEEP);
     n.addSpacer();
   } else {
     const big = fam === "large";
     const [i1, pet1] = await imgOf(p1), [i2, pet2] = await imgOf(p2);
-    const AV = big ? 76 : (due.length ? 54 : 58), HS = big ? 136 : 122, NS = big ? 18 : (due.length ? 15 : 16), CW = big ? 98 : (due.length ? 88 : 96);
+    const AV = big ? 76 : (due.length ? 54 : 58), HS = big ? 136 : 122, NS = big ? 18 : (due.length ? 15 : 16), CW = big ? 98 : (due.length ? 92 : 98);
     w.setPadding(big ? 14 : 6, 6, big ? 14 : 6, 6);
     if (big) { const hd = w.addStack(); hd.centerAlignContent(); const hi = hd.addImage(SFSymbol.named("heart.fill").image); hi.imageSize = new Size(15, 15); hi.tintColor = DEEP; hd.addSpacer(5); text(hd, "Yêu ơi", 16, DEEP, "heavy"); w.addSpacer(); }
     else w.addSpacer();
@@ -304,8 +312,9 @@ if (!d || !d.start_date) {
       // cỡ vừa: tim nhỏ lại một chút, nhắc nhở nằm ngay dưới tim
       const mid = row.addStack(); mid.layoutVertically(); mid.centerAlignContent();
       const hr = mid.addStack(); hr.addSpacer(); const hb = hr.addImage(heartBadge(days, 104, "ngày yêu")); hb.imageSize = new Size(104, 104); hr.addSpacer();
-      const rc = mid.addStack(); rc.addSpacer(); reminderChip(rc, due[0], 10, 132, true); rc.addSpacer();
-      mid.size = new Size(134, 0);
+      mid.addSpacer(2);
+      const rc = mid.addStack(); rc.addSpacer(); reminderChip(rc, due[0], 10.5, 132, true); rc.addSpacer();
+      mid.size = new Size(132, 0);
     } else {
       const hb = row.addImage(heartBadge(days, HS, "ngày yêu")); hb.imageSize = new Size(HS, HS);
     }
