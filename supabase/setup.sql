@@ -227,3 +227,18 @@ create policy yeuoi_photos_sel on storage.objects for select to authenticated
   using (bucket_id = 'photos' and public.is_member(nullif((storage.foldername(name))[1],'')::uuid));
 create policy yeuoi_photos_del on storage.objects for delete to authenticated
   using (bucket_id = 'photos' and public.is_member(nullif((storage.foldername(name))[1],'')::uuid));
+
+-- ---------- Widget iPhone (Scriptable): đọc số liệu bằng mã cặp đôi ----------
+create or replace function public.widget_info(p_code text) returns json
+language sql security definer set search_path = public stable as $$
+  select json_build_object(
+    'start_date', c.start_date,
+    'p1', (select json_build_object('name', m.name, 'gender', m.gender,
+            'mood', (select mood from moods where couple_id = c.id and slot = 'p1' and date = (now() at time zone 'Asia/Ho_Chi_Minh')::date))
+           from members m where m.couple_id = c.id and m.slot = 'p1'),
+    'p2', (select json_build_object('name', m.name, 'gender', m.gender,
+            'mood', (select mood from moods where couple_id = c.id and slot = 'p2' and date = (now() at time zone 'Asia/Ho_Chi_Minh')::date))
+           from members m where m.couple_id = c.id and m.slot = 'p2'))
+  from couples c where c.code = upper(trim(p_code))
+$$;
+grant execute on function public.widget_info(text) to anon, authenticated;

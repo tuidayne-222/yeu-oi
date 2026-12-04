@@ -268,6 +268,30 @@ $('wSave').addEventListener('click', async () => {
   if (error) fail(error); else { wheel = { ...(wheel || {}), ...row }; drawWheel(); toast('Đã lưu vòng quay'); $('wSet').open = false; }
 });
 
+/* ---------- widget (Scriptable) ---------- */
+let widgetTpl = '';
+fetch('widget-template.js').then(r => r.ok ? r.text() : '').then(t => { widgetTpl = t; }).catch(() => {});
+function widgetScript() {
+  if (!widgetTpl || !couple?.code) return '';
+  const { url, key } = getCfg();
+  const fb = { start_date: couple.start_date || null, p1: { name: prof.p1?.name || '' }, p2: { name: prof.p2?.name || '' } };
+  const q = s => JSON.stringify(String(s)).slice(1, -1);
+  return widgetTpl.replace('__URL__', q(url)).replace('__KEY__', q(key)).replace('__CODE__', q(couple.code))
+    .replace('__APP__', q(location.origin + location.pathname)).replace('__FALLBACK__', JSON.stringify(fb));
+}
+function widgetCard() {
+  return `<div class="card"><h3>Widget màn hình iPhone</h3>
+    <ol class="steps">
+      <li>Cài app miễn phí <b>Scriptable</b> trên App Store.</li>
+      <li>Bấm <b>Sao chép code widget</b> bên dưới.</li>
+      <li>Mở Scriptable → nút <b>+</b> → dán code → bấm tên ở trên cùng, đổi thành <b>Yêu ơi</b> → <b>Done</b>.</li>
+      <li>Ra màn hình chính, giữ một chỗ trống → <b>Sửa → Thêm tiện ích</b> → chọn <b>Scriptable</b> (cỡ nhỏ hoặc vừa) → <b>Thêm</b>.</li>
+      <li>Giữ widget → <b>Sửa tiện ích</b> → Script: chọn <b>Yêu ơi</b>.</li>
+    </ol>
+    <button type="button" id="copyWidget">Sao chép code widget</button>
+    <textarea id="widgetCode" rows="4" readonly hidden style="margin-top:10px;font-size:12px"></textarea></div>`;
+}
+
 /* ---------- profile ---------- */
 let profDirty = false;
 const ageOf = b => { if (!okDate(b)) return ''; const bd = parse(b), t = new Date(); let a = t.getFullYear() - bd.getFullYear(); if (t < new Date(t.getFullYear(), bd.getMonth(), bd.getDate())) a--; return a + ' tuổi · sinh ' + fmt(b); };
@@ -290,7 +314,8 @@ function renderProf() {
     ${partner}
     <div class="card"><h3>Mã cặp đôi & khôi phục</h3>
       <p class="hint">Mã cặp đôi: <b>${esc(couple.code)}</b>. Nếu đổi máy hoặc xoá app, dùng mã cặp đôi và <b>mã khôi phục</b> của bạn để lấy lại hồ sơ. Đừng gửi mã khôi phục cho ai.</p>
-      <button type="button" class="soft" id="showKey">Xem mã khôi phục của tôi</button> <b id="keyOut" class="code sm"></b></div>`;
+      <button type="button" class="soft" id="showKey">Xem mã khôi phục của tôi</button> <b id="keyOut" class="code sm"></b></div>
+    ${widgetCard()}`;
   profDirty = false;
 }
 document.addEventListener('input', e => { if (e.target.closest('[data-prof]')) profDirty = true; });
@@ -323,6 +348,12 @@ document.addEventListener('click', async e => {
   if (t.dataset.unpick) { const i = +t.dataset.unpick; URL.revokeObjectURL(picked[i].url); picked.splice(i, 1); renderPick(); return; }
   if (t.dataset.preset) { const k = t.dataset.preset; $('wName').value = k; $('wItems').value = PRESETS[k].join('\n'); return; }
   if (t.dataset.copy) { try { await navigator.clipboard.writeText(t.dataset.copy); toast('Đã sao chép mã'); } catch (x) { toast('Mã: ' + t.dataset.copy); } return; }
+  if (t.id === 'copyWidget') {
+    const code = widgetScript(); if (!code) { toast('Đang tải mẫu widget, thử lại sau giây lát'); return; }
+    try { await navigator.clipboard.writeText(code); toast('Đã sao chép code widget'); }
+    catch (x) { const ta = $('widgetCode'); ta.hidden = false; ta.value = code; ta.focus(); ta.select(); toast('Hãy bấm giữ ô code → Chọn tất cả → Sao chép'); }
+    return;
+  }
   if (t.id === 'showKey') { const { data, error } = await sb.rpc('my_recovery'); if (error) fail(error); else $('keyOut').textContent = data || ''; return; }
   if (t.dataset.lb) { const m = mems.find(x => x.id === t.dataset.lb); lbList = (m?.photos || []).filter(okPath); lbI = +t.dataset.i; if (lbList.length) { showLb(); try { $('lb').showModal(); } catch (x) {} } return; }
   if (t.dataset.delnote) { t.disabled = true; const { error } = await sb.from('notes').delete().eq('id', t.dataset.delnote); if (error) { t.disabled = false; fail(error); } else { notes = notes.filter(n => n.id !== t.dataset.delnote); renderNotes(); } return; }
