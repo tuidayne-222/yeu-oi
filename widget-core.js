@@ -63,14 +63,19 @@ function background(photo, w, h) {
   // trái tim bay: mỗi lần làm mới đổi vị trí, tim nhỏ dần và nhạt dần khi bay lên như đang trôi
   const seed = Math.floor(Date.now() / 9e5); let s = seed % 2147483647 || 7;
   const rnd = () => (s = s * 16807 % 2147483647) / 2147483647;
-  const cols = ["#ffffff", "#ffffff", "#e07a8b", "#f5a3b0", "#fff4f6"];
-  const n = Math.round(w * h / 2600);
+  const cols = ["#ffffff", "#ffffff", "#ffffff", "#e07a8b", "#f58fa3", "#ff6f91"];
+  const n = Math.round(w * h / 1700);
   for (let i = 0; i < n; i++) {
-    const x = rnd() * w, y = rnd() * h, up = 1 - y / h;               // càng lên cao càng nhỏ, càng mờ
-    const size = (6 + rnd() * 12) * (1 - up * 0.45);
-    const a = (0.35 + rnd() * 0.5) * (1 - up * 0.55);
-    heartPath(c, x - size / 2, y - size / 2, size, new Color(cols[Math.floor(rnd() * cols.length)], a));
-    if (rnd() < 0.35) { const d = 2 + rnd() * 2; c.setFillColor(new Color("#ffffff", a)); c.fillEllipse(new Rect(x + size * 0.6, y - size * 0.9, d, d)); }
+    const x = rnd() * w, y = rnd() * h, up = 1 - y / h;               // càng lên cao càng nhỏ, càng mờ: như đang bay lên
+    const big = rnd() < 0.18;
+    const size = (big ? 18 + rnd() * 10 : 8 + rnd() * 10) * (1 - up * 0.4);
+    const a = (big ? 0.75 : 0.55 + rnd() * 0.4) * (1 - up * 0.45);
+    const col = cols[Math.floor(rnd() * cols.length)];
+    heartPath(c, x - size / 2 + 1, y - size / 2 + 1.5, size, new Color("#c95468", a * 0.25));  // bóng nhẹ cho nổi trên ảnh
+    heartPath(c, x - size / 2, y - size / 2, size, new Color(col, a));
+    // vệt bay: 2 tim nhỏ dần phía dưới
+    if (big || rnd() < 0.3) for (let k = 1; k <= 2; k++) { const s2 = size * (0.45 - k * 0.12); heartPath(c, x - s2 / 2 + (k % 2 ? 4 : -4), y + size * 0.55 * k, s2, new Color(col, a * (0.6 - k * 0.2))); }
+    if (rnd() < 0.4) { const d = 2.5 + rnd() * 2.5; c.setFillColor(new Color("#ffffff", Math.min(1, a + 0.2))); c.fillEllipse(new Rect(x + size * 0.55, y - size * 0.85, d, d)); }
   }
   return c.getImage();
 }
@@ -87,26 +92,46 @@ function heartPath(c, x, y, size, color) {
   p.closeSubpath();
   c.addPath(p); c.setFillColor(color); c.fillPath();
 }
+const HEART_SEG = [[[12,21],[4.5,16.4],[2.4,11.8]],[[0.9,8.4],[3,4.5],[6.7,4.5]],[[8.8,4.5],[10.3,5.6],[12,7.5]],[[13.7,5.6],[15.2,4.5],[17.3,4.5]],[[21,4.5],[23.1,8.4],[21.6,11.8]],[[19.5,16.4],[12,21],[12,21]]];
+function heartPoints(x, y, size, n) {
+  // lấy n điểm đều trên đường viền trái tim (để vẽ viền chấm bi kiểu đường khâu)
+  const k = size / 24, pts = []; let p0 = [12, 21];
+  const raw = [];
+  HEART_SEG.forEach(([c1, c2, p3]) => { for (let i = 0; i < 40; i++) { const t = i / 40, u = 1 - t;
+    raw.push([u*u*u*p0[0] + 3*u*u*t*c1[0] + 3*u*t*t*c2[0] + t*t*t*p3[0], u*u*u*p0[1] + 3*u*u*t*c1[1] + 3*u*t*t*c2[1] + t*t*t*p3[1]]); } p0 = p3; });
+  let total = 0; const len = [0];
+  for (let i = 1; i < raw.length; i++) { total += Math.hypot(raw[i][0] - raw[i-1][0], raw[i][1] - raw[i-1][1]); len.push(total); }
+  for (let j = 0, i = 0; j < n; j++) { const target = total * j / n; while (len[i + 1] < target) i++; pts.push(new Point(x + raw[i][0] * k, y + raw[i][1] * k)); }
+  return pts;
+}
 function heartBadge(days, size, label) {
-  // canvas lớn hơn tim để có quầng sáng hồng xung quanh
   const c = new DrawContext(); c.size = new Size(size, size); c.opaque = false; c.respectScreenScale = true;
-  const hs = size * 0.8, ox = (size - hs) / 2, oy = (size - hs) / 2 + size * 0.02;
-  [[0.2, 0.10], [0.13, 0.16], [0.07, 0.24]].forEach(([grow, alpha]) => {
-    const g = hs * (1 + grow); heartPath(c, (size - g) / 2, oy - (g - hs) * 0.55, g, new Color("#e07a8b", alpha));
-  });
-  heartPath(c, ox + hs * 0.02, oy + hs * 0.05, hs, new Color("#c95468", 0.28));   // bóng đổ
-  heartPath(c, ox, oy, hs, new Color("#c95468"));                                // viền hồng đậm
-  const inset = hs * 0.06; heartPath(c, ox + inset, oy + inset * 0.9, hs - inset * 2, WHITE);
-  // điểm sáng lấp lánh
-  c.setFillColor(new Color("#ffffff", 0.95)); c.fillEllipse(new Rect(ox + hs * 0.2, oy + hs * 0.24, hs * 0.07, hs * 0.07));
-  heartPath(c, ox + hs * 0.78, oy - hs * 0.02, hs * 0.16, new Color("#f2b134"));
-  heartPath(c, ox - hs * 0.02, oy + hs * 0.62, hs * 0.11, new Color("#ffffff"));
-  const txt = days.toLocaleString("vi-VN"), fs = hs * (txt.length <= 3 ? 0.27 : txt.length <= 5 ? 0.21 : 0.16);
-  const top = oy + hs * 0.36 - (fs - hs * 0.27) * 0.3;
+  const hs = size * 0.9, ox = (size - hs) / 2, oy = (size - hs) / 2 + size * 0.015;
+  // quầng sáng
+  [[0.1, 0.14], [0.05, 0.2]].forEach(([g, al]) => { const s2 = hs * (1 + g); heartPath(c, (size - s2) / 2, oy - (s2 - hs) * 0.55, s2, new Color("#ff8fab", al)); });
+  heartPath(c, ox + hs * 0.015, oy + hs * 0.04, hs, new Color("#c95468", 0.3));          // bóng đổ
+  heartPath(c, ox, oy, hs, new Color("#f58fa3"));                                          // viền hồng kẹo
+  const band = hs * 0.1, inner = hs - band * 2;
+  heartPath(c, ox + band, oy + band * 0.82, inner, WHITE);                                 // lòng tim trắng
+  // viền chấm bi trắng trên dải hồng (kiểu đường khâu)
+  const mid = hs - band, dots = heartPoints(ox + band / 2, oy + band * 0.41, mid, 26), r = band * 0.2;
+  c.setFillColor(new Color("#ffffff", 0.95)); dots.forEach(p => c.fillEllipse(new Rect(p.x - r, p.y - r, r * 2, r * 2)));
+  // má hồng + điểm sáng
+  c.setFillColor(new Color("#ffffff", 0.9)); c.fillEllipse(new Rect(ox + hs * 0.22, oy + hs * 0.26, hs * 0.08, hs * 0.08));
+  c.setFillColor(new Color("#f5a3b0", 0.55));
+  c.fillEllipse(new Rect(ox + hs * 0.2, oy + hs * 0.5, hs * 0.11, hs * 0.06)); c.fillEllipse(new Rect(ox + hs * 0.69, oy + hs * 0.5, hs * 0.11, hs * 0.06));
+  heartPath(c, ox + hs * 0.8, oy - hs * 0.04, hs * 0.17, new Color("#f2b134"));
+  heartPath(c, ox - hs * 0.03, oy + hs * 0.6, hs * 0.12, new Color("#ffffff"));
+  // chữ: căn giữa theo khối nhìn thấy (chữ số + nhãn), tâm khối ở khoảng 47% chiều cao tim
+  const txt = days.toLocaleString("vi-VN"), fs = hs * (txt.length <= 3 ? 0.3 : txt.length <= 5 ? 0.23 : 0.17), ls = hs * 0.092;
+  const digitsTop = oy + hs * 0.47 - (fs * 0.7 + hs * 0.035 + ls * 0.75) / 2;
   c.setTextAlignedCenter();
   c.setFont(Font.heavyRoundedSystemFont(fs)); c.setTextColor(DEEP);
-  c.drawTextInRect(txt, new Rect(0, top, size, fs * 1.25));
-  if (label) { c.setFont(Font.boldRoundedSystemFont(hs * 0.085)); c.setTextColor(SOFT); c.drawTextInRect(label, new Rect(0, oy + hs * 0.36 + hs * 0.27 * 0.98, size, hs * 0.13)); }
+  c.drawTextInRect(txt, new Rect(0, digitsTop - fs * 0.25, size, fs * 1.3));
+  if (label) {
+    c.setFont(Font.boldRoundedSystemFont(ls)); c.setTextColor(SOFT);
+    c.drawTextInRect(label, new Rect(0, digitsTop + fs * 0.7 + hs * 0.035 - ls * 0.3, size, ls * 1.4));
+  }
   return c.getImage();
 }
 
@@ -173,12 +198,12 @@ if (!d || !d.start_date) {
 
   if (fam === "small") {
     w.setPadding(4, 6, 10, 6);
-    const r = w.addStack(); r.addSpacer(); const h = r.addImage(heartBadge(days, 124, "ngày yêu")); h.imageSize = new Size(124, 124); r.addSpacer();
+    const r = w.addStack(); r.addSpacer(); const h = r.addImage(heartBadge(days, 128, "ngày yêu")); h.imageSize = new Size(128, 128); r.addSpacer();
     const n = w.addStack(); n.addSpacer(); chip(n, p1.name + " ♥ " + p2.name, 12, DEEP); n.addSpacer();
   } else {
     const big = fam === "large";
     const [i1, pet1] = await imgOf(p1), [i2, pet2] = await imgOf(p2);
-    const AV = big ? 76 : 58, HS = big ? 124 : 112, NS = big ? 18 : 16, CW = big ? 104 : 100;
+    const AV = big ? 76 : 58, HS = big ? 136 : 122, NS = big ? 18 : 16, CW = big ? 98 : 96;
     w.setPadding(big ? 14 : 6, 6, big ? 14 : 6, 6);
     if (big) { const hd = w.addStack(); hd.centerAlignContent(); const hi = hd.addImage(SFSymbol.named("heart.fill").image); hi.imageSize = new Size(15, 15); hi.tintColor = DEEP; hd.addSpacer(5); text(hd, "Yêu ơi", 16, DEEP, "heavy"); w.addSpacer(); }
     else w.addSpacer();

@@ -7,7 +7,8 @@ const fm = FileManager.local();
 const corePath = fm.joinPath(fm.documentsDirectory(), "yeuoi-widget-core.js");
 let src = null;
 try {
-  const r = new Request(CFG.app + "widget-core.js?t=" + Math.floor(Date.now() / 36e5));
+  const r = new Request(CFG.app + "widget-core.js?t=" + Date.now());
+  r.headers = { "Cache-Control": "no-cache" };
   r.timeoutInterval = 10;
   const s = await r.loadString();
   if (s && s.indexOf("YEUOI_CORE") >= 0) { src = s; fm.writeString(corePath, s); }
