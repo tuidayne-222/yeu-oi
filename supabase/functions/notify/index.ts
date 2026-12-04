@@ -47,7 +47,13 @@ Deno.serve(async (req) => {
     const admin = createClient(url, service);
     const { data: members } = await admin.from("members").select("slot,name,user_id").eq("couple_id", note.couple_id);
     const sender = (members ?? []).find((m) => m.slot === note.slot);
-    if (!sender || sender.user_id !== user.id) return json({ error: "forbidden" }, 403);
+    // người gửi: chủ hồ sơ hoặc một máy đã liên kết vào hồ sơ đó
+    let isSender = !!sender && sender.user_id === user.id;
+    if (!isSender && sender) {
+      const { data: dev } = await admin.from("member_devices").select("slot").eq("user_id", user.id).eq("couple_id", note.couple_id).maybeSingle();
+      isSender = !!dev && dev.slot === note.slot;
+    }
+    if (!isSender) return json({ error: "forbidden" }, 403);
     const target = note.slot === "p1" ? "p2" : "p1";
     const { data: subs } = await admin.from("push_subs").select("endpoint,p256dh,auth").eq("couple_id", note.couple_id).eq("slot", target);
 

@@ -319,3 +319,90 @@ language sql security definer set search_path = public stable as $$
   from couples c where c.code = upper(trim(p_code))
 $$;
 grant execute on function public.widget_info(text) to anon, authenticated;
+
+-- ---------- Nhiều máy cho một người (vd. app trên màn hình chính + Safari khi bấm widget) ----------
+create table if not exists public.member_devices(
+  user_id uuid primary key,
+  couple_id uuid not null references public.couples(id) on delete cascade,
+  slot text not null check (slot in ('p1','p2')),
+  created_at timestamptz not null default now()
+);
+alter table public.member_devices enable row level security;
+grant select on public.member_devices to authenticated;
+grant select, insert, update, delete on public.member_devices to service_role;
+drop policy if exists yeuoi_dev_sel on public.member_devices;
+create policy yeuoi_dev_sel on public.member_devices for select to authenticated using (user_id = auth.uid());
+
+-- Mã liên kết máy: mỗi người một mã, gắn trong link của widget. Không ai đọc trực tiếp được.
+create table if not exists public.device_links(
+  couple_id uuid not null references public.couples(id) on delete cascade,
+  slot text not null check (slot in ('p1','p2')),
+  token text not null unique,
+  created_at timestamptz not null default now(),
+  primary key (couple_id, slot)
+);
+alter table public.device_links enable row level security;
+revoke all on public.device_links from anon, authenticated;
+grant select, insert, update, delete on public.device_links to service_role;
+
+-- Thành viên = người tạo/ghép cặp HOẶC máy đã liên kết
+create or replace function public.is_member(cid uuid) returns boolean
+language sql security definer set search_path = public stable as $$
+  select exists(select 1 from members where couple_id = cid and user_id = auth.uid())
+      or exists(select 1 from member_devices where couple_id = cid and user_id = auth.uid())
+$$;
+create or replace function public.my_slot(cid uuid) returns text
+language sql security definer set search_path = public stable as $$
+  select coalesce((select slot from members where couple_id = cid and user_id = auth.uid()),
+                  (select slot from member_devices where couple_id = cid and user_id = auth.uid()))
+$$;
+create or replace function public.my_membership() returns json
+language sql security definer set search_path = public stable as $$
+  select coalesce(
+    (select json_build_object('couple_id', couple_id, 'slot', slot, 'device', false) from members where user_id = auth.uid()),
+    (select json_build_object('couple_id', couple_id, 'slot', slot, 'device', true) from member_devices where user_id = auth.uid()))
+$$;
+create or replace function public.my_recovery() returns text
+language sql security definer set search_path = public stable as $$
+  select s.recovery from member_secrets s
+  where (s.couple_id, s.slot) in (select couple_id, slot from members where user_id = auth.uid()
+                                  union select couple_id, slot from member_devices where user_id = auth.uid())
+  limit 1
+$$;
+-- Lấy (hoặc tạo) mã liên kết của chính mình
+create or replace function public.my_link_token() returns text
+language plpgsql security definer set search_path = public as $$
+declare m json; c uuid; s text; t text;
+begin
+  m := my_membership();
+  if m is null then raise exception 'Chưa kết nối cặp đôi'; end if;
+  c := (m->>'couple_id')::uuid; s := m->>'slot';
+  select token into t from device_links where couple_id = c and slot = s;
+  if t is null then
+    t := encode(gen_random_bytes(18), 'hex');
+    insert into device_links(couple_id, slot, token) values (c, s, t);
+  end if;
+  return t;
+end $$;
+-- Máy mới mở link có mã: gắn máy này vào đúng hồ sơ
+create or replace function public.link_device(p_token text) returns text
+language plpgsql security definer set search_path = public as $$
+declare l record;
+begin
+  if auth.uid() is null then raise exception 'Chưa đăng nhập'; end if;
+  select couple_id, slot into l from device_links where token = p_token;
+  if l is null then raise exception 'Mã liên kết không đúng hoặc đã bị đổi'; end if;
+  if exists(select 1 from members where user_id = auth.uid() and not (couple_id = l.couple_id and slot = l.slot)) then
+    raise exception 'Máy này đang thuộc một hồ sơ khác';
+  end if;
+  if exists(select 1 from members where user_id = auth.uid()) then return l.slot; end if;
+  insert into member_devices(user_id, couple_id, slot) values (auth.uid(), l.couple_id, l.slot)
+    on conflict (user_id) do update set couple_id = excluded.couple_id, slot = excluded.slot;
+  return l.slot;
+end $$;
+revoke all on function public.my_link_token(), public.link_device(text), public.my_membership() from public, anon;
+grant execute on function public.my_link_token(), public.link_device(text), public.my_membership() to authenticated;
+
+-- Hồ sơ: máy liên kết cũng sửa được hồ sơ của đúng người đó
+drop policy if exists yeuoi_members_upd on public.members;
+create policy yeuoi_members_upd on public.members for update to authenticated using (slot = my_slot(couple_id)) with check (slot = my_slot(couple_id));

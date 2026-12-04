@@ -272,7 +272,7 @@ const d = live && live.start_date ? {
   p2: { ...(FALLBACK.p2 || {}), ...Object.fromEntries(Object.entries(live.p2 || {}).filter(([k, v]) => k === "avatar" || (v != null && v !== ""))) }
 } : live;
 const w = new ListWidget();
-w.url = APP_URL;
+w.url = CFG.link ? APP_URL + "?link=" + encodeURIComponent(CFG.link) : APP_URL;   // bấm widget: Safari tự vào đúng hồ sơ
 const tm = today(); tm.setDate(tm.getDate() + 1); w.refreshAfterDate = new Date(Math.min(tm.getTime(), Date.now() + 30 * 60 * 1000));
 
 const bgPhoto = await loadImg(photoUrl(d && d.bg));

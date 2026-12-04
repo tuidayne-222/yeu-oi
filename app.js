@@ -395,14 +395,15 @@ $('wSave').addEventListener('click', async () => {
 });
 
 /* ---------- widget (Scriptable) ---------- */
-let widgetTpl = '';
+let widgetTpl = '', linkToken = '';
+async function loadLinkToken() { try { const { data } = await sb.rpc('my_link_token'); if (data) linkToken = data; } catch (e) {} }
 fetch('widget-loader.js').then(r => r.ok ? r.text() : '').then(t => { widgetTpl = t; }).catch(() => {});
 function widgetScript() {
   if (!widgetTpl || !couple?.code) return '';
   const { url, key } = getCfg();
   const pp = s => ({ name: prof[s]?.name || '', gender: genderOf(s), avatar: okPath(prof[s]?.avatar) || presetOf(s) ? prof[s].avatar : null });
   const fb = { start_date: couple.start_date || null, bg: okPath(couple.bg) ? couple.bg : null, p1: pp('p1'), p2: pp('p2') };
-  const cfg = { url, key, code: couple.code, app: location.origin + location.pathname.replace(/[^/]*$/, ''), fallback: fb, me };
+  const cfg = { url, key, code: couple.code, app: location.origin + location.pathname.replace(/[^/]*$/, ''), fallback: fb, me, link: linkToken || '' };
   return widgetTpl.replace('__CFG__', JSON.stringify(cfg, null, 2));
 }
 function widgetCard() {
@@ -483,6 +484,7 @@ document.addEventListener('click', async e => {
     prof[me] = { ...prof[me], avatar: v }; renderAll(); toast('Đã đổi avatar'); dropImg(old); return;
   }
   if (t.id === 'copyWidget') {
+    if (!linkToken) { loadLinkToken(); toast('Đang chuẩn bị mã liên kết, bấm lại sau giây lát'); return; }
     const code = widgetScript(); if (!code) { toast('Đang tải mẫu widget, thử lại sau giây lát'); return; }
     try { await navigator.clipboard.writeText(code); toast('Đã sao chép code widget'); }
     catch (x) { const ta = $('widgetCode'); ta.hidden = false; ta.value = code; ta.focus(); ta.select(); toast('Hãy bấm giữ ô code → Chọn tất cả → Sao chép'); }
@@ -513,8 +515,10 @@ async function loadCouple() { const { data, error } = await sb.from('couples').s
 async function loadMembers() {
   const { data, error } = await sb.from('members').select('slot,user_id,name,birthday,gender,avatar').eq('couple_id', couple.id);
   if (error) return; prof = {}; data.forEach(r => { prof[r.slot] = r; });
-  const mine = data.find(r => r.user_id === uid); if (!mine) { leaveLocal('Máy này đã không còn kết nối với cặp đôi'); return; }
-  me = mine.slot; renderAll(); drawWheel();
+  const mine = data.find(r => r.user_id === uid);
+  if (mine) me = mine.slot;
+  else { const { data: m } = await sb.rpc('my_membership'); if (!m || m.couple_id !== couple.id) { leaveLocal('Máy này đã không còn kết nối với cặp đôi'); return; } me = m.slot; }
+  renderAll(); drawWheel();
 }
 async function loadMoods() { const { data } = await sb.from('moods').select('slot,date,mood,at').eq('couple_id', couple.id).order('at', { ascending: false }).limit(40); if (data) { moods = data; renderMood(); } }
 async function loadMems() { const { data } = await sb.from('memories').select('id,date,title,note,photos,slot,at').eq('couple_id', couple.id).order('date', { ascending: false }).limit(500); if (data) { mems = data; renderMem(); } }
@@ -551,14 +555,21 @@ addEventListener('offline', () => setSync(false, 'Offline'));
 /* ---------- join / create ---------- */
 function leaveLocal(msg) { couple = null; me = null; if (chan) { sb.removeChannel(chan); chan = null; } screen('join'); if (msg) toast(msg); }
 async function afterJoin() {
-  const { data, error } = await sb.from('members').select('couple_id,slot').eq('user_id', uid).maybeSingle();
+  // Mở từ widget (?link=…): gắn máy/trình duyệt này vào đúng hồ sơ, không phải ghép cặp lại
+  const link = new URLSearchParams(location.search).get('link');
+  if (link) {
+    history.replaceState(null, '', location.pathname + location.hash);
+    const r = await sb.rpc('link_device', { p_token: link });
+    if (r.error) toast(errText(r.error));
+  }
+  const { data, error } = await sb.rpc('my_membership');
   if (error) { screen('load'); $('loadMsg').textContent = errText(error); $('retry').hidden = false; return; }
   if (!data) { screen('join'); return; }
   me = data.slot; couple = { id: data.couple_id };
   screen('app'); setSync(false, 'Đang tải…');
   await loadAll(); subscribe();
   if (!okDate(couple.start_date) && me === 'p1') openDate();
-  renderPushCard();
+  renderPushCard(); loadLinkToken();
 }
 async function rpc(fn, args, btn) {
   if (busy) return null; busy = true; if (btn) btn.disabled = true;
