@@ -182,6 +182,7 @@ body:not([data-screen=app]) .nav,body:not([data-screen=app]) .hb .ib,body:not([d
 .clock{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:16px}
 .clock div{background:#fffd;border-radius:16px;padding:6px 0;text-align:center}.clock b{display:block;font-family:"Baloo 2",sans-serif;font-size:20px;line-height:1.1;color:var(--deeper)}.clock i{font-style:normal;font-size:11px;color:var(--soft)}
 .since{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;font-size:14px;font-weight:600}
+.cam.reset{right:62px;width:auto;padding:0 12px 0 10px;min-height:42px;gap:5px;display:flex;align-items:center;font-size:13px;font-weight:700;border-radius:999px}.cam.reset[hidden]{display:none}.cam.reset.sure{background:var(--deep);color:#fff;box-shadow:0 3px 0 var(--deeper)}
 .cam{position:absolute;top:12px;right:12px;width:42px;height:42px;border-radius:50%;background:#fffe;display:grid;place-items:center;cursor:pointer;margin:0;color:var(--deeper);box-shadow:0 3px 0 var(--p4)}
 .cam svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
 .fx{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
@@ -240,6 +241,7 @@ body:not([data-screen=app]) .nav,body:not([data-screen=app]) .hb .ib,body:not([d
     </div>
     <div class="clock" id="clock"></div>
     <div class="since"><button type="button" class="soft mini" id="sinceBtn">Chưa đặt ngày bắt đầu</button></div>
+    <button type="button" class="cam reset" id="bgReset" aria-label="Về ảnh nền mặc định" title="Về ảnh nền mặc định" hidden><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg><span>Mặc định</span></button>
     <label class="cam" id="bgLbl" aria-label="Đổi ảnh nền" title="Đổi ảnh nền"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><input type="file" accept="image/*" id="bgIn" class="fx"></label>
   </div>
   <div id="alerts"></div>

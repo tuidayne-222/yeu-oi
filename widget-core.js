@@ -266,9 +266,10 @@ const live = await loadData();
 // Ảnh nền và ảnh đại diện: ưu tiên dữ liệu mới nhất từ app, nếu chưa có thì dùng ảnh đã gắn lúc sao chép code
 const d = live && live.start_date ? {
   ...live,
-  bg: live.bg || FALLBACK.bg,
-  p1: { ...(FALLBACK.p1 || {}), ...Object.fromEntries(Object.entries(live.p1 || {}).filter(([, v]) => v != null && v !== "")) },
-  p2: { ...(FALLBACK.p2 || {}), ...Object.fromEntries(Object.entries(live.p2 || {}).filter(([, v]) => v != null && v !== "")) }
+  // máy chủ có trả trường nào thì dùng đúng giá trị đó (kể cả rỗng, vd. đã về ảnh nền mặc định); không có mới dùng dự phòng
+  bg: "bg" in live ? live.bg : FALLBACK.bg,
+  p1: { ...(FALLBACK.p1 || {}), ...Object.fromEntries(Object.entries(live.p1 || {}).filter(([k, v]) => k === "avatar" || (v != null && v !== ""))) },
+  p2: { ...(FALLBACK.p2 || {}), ...Object.fromEntries(Object.entries(live.p2 || {}).filter(([k, v]) => k === "avatar" || (v != null && v !== ""))) }
 } : live;
 const w = new ListWidget();
 w.url = APP_URL;

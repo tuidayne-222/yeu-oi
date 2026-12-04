@@ -98,6 +98,7 @@ function renderHero() {
   $('sinceBtn').textContent = okDate(couple?.start_date) ? 'Yêu nhau từ ' + fmt(couple.start_date) : 'Bấm để đặt ngày bắt đầu yêu';
   const bg = imgUrl(couple?.bg);
   $('heroBg').style.backgroundImage = bg ? `url("${bg.replace(/"/g, '%22')}")` : '';
+  $('bgReset').hidden = !bg;
   $('meBtn').innerHTML = me ? avHtml(me).replace(/<svg class="pet"[\s\S]*$/, '') : '';
 }
 
@@ -191,6 +192,15 @@ async function upImg(file, max) {
 }
 async function dropImg(p) { if (okPath(p)) { try { await sb.storage.from('photos').remove([p]); } catch (e) {} } }
 
+$('bgReset').addEventListener('click', async () => {
+  const b = $('bgReset');
+  if (!b.classList.contains('sure')) { b.classList.add('sure'); b.querySelector('span').textContent = 'Bấm lần nữa'; setTimeout(() => { b.classList.remove('sure'); b.querySelector('span').textContent = 'Mặc định'; }, 4000); return; }
+  b.classList.remove('sure'); b.querySelector('span').textContent = 'Mặc định';
+  const old = couple.bg;
+  const { error } = await sb.from('couples').update({ bg: null }).eq('id', couple.id);
+  if (error) { fail(error); return; }
+  couple.bg = null; renderHero(); toast('Đã về ảnh nền mặc định'); dropImg(old);
+});
 $('bgIn').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   toast('Đang tải ảnh nền…');
