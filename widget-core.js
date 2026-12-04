@@ -1,12 +1,6 @@
-// Yêu ơi – widget đếm ngày yêu cho iPhone (chạy bằng app Scriptable)
-// Cách dùng: Scriptable → + → dán toàn bộ code này → đặt tên "Yêu ơi" → thêm widget Scriptable ra màn hình → chọn script "Yêu ơi".
-// Hỗ trợ 3 cỡ: nhỏ, vừa, lớn. Ảnh nền, ảnh đại diện, tên, tâm trạng lấy trực tiếp từ app Yêu ơi.
-const SB_URL = "__URL__";
-const SB_KEY = "__KEY__";
-const CODE = "__CODE__";
-const APP_URL = "__APP__";
-const FALLBACK = __FALLBACK__;
-
+// YEUOI_CORE – phần giao diện widget Yêu ơi, được loader trong Scriptable tự tải về mỗi lần chạy.
+// Biến CFG do loader truyền vào: { url, key, code, app, fallback }.
+const SB_URL = CFG.url, SB_KEY = CFG.key, CODE = CFG.code, APP_URL = CFG.app, FALLBACK = CFG.fallback || {};
 const DEEP = new Color("#c95468"), INK = new Color("#5a2e38"), SOFT = new Color("#9a6b74");
 const WHITE = new Color("#ffffff"), CHIP = new Color("#ffffff", 0.86), PET_BG = new Color("#f9e1e1");
 const fm = FileManager.local();
@@ -190,8 +184,4 @@ if (!d || !d.start_date) {
   }
 }
 
-if (config.runsInWidget) Script.setWidget(w);
-else if (fam === "small") await w.presentSmall();
-else if (fam === "medium") await w.presentMedium();
-else await w.presentLarge();
-Script.complete();
+return w;

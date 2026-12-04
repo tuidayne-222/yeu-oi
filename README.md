@@ -54,3 +54,9 @@ Sửa file rồi push lên repo. Khi sửa nhiều, tăng số trong `sw.js` (`y
 | `sw.js`, `manifest.webmanifest`, `icons/` | PWA: cài lên máy, mở nhanh, offline |
 | `vendor/supabase.js` | Thư viện supabase-js 2.45.4 |
 | `supabase/setup.sql` | Tạo bảng, phân quyền RLS, realtime, storage ảnh |
+
+## Widget iPhone (Scriptable)
+
+Trong app: ảnh đại diện góc trên → **Widget màn hình iPhone** → **Sao chép code widget** → dán vào Scriptable **một lần**.
+Code dán vào chỉ là loader nhỏ; giao diện nằm ở `widget-core.js` và được tải lại mỗi giờ, nên sửa file này là widget trên điện thoại tự cập nhật.
+Để widget tự đổi ảnh nền và ảnh đại diện, hàm `widget_info` trong `supabase/setup.sql` phải trả về `bg` và `avatar` (chạy lại phần cuối file SQL một lần).

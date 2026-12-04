@@ -270,21 +270,20 @@ $('wSave').addEventListener('click', async () => {
 
 /* ---------- widget (Scriptable) ---------- */
 let widgetTpl = '';
-fetch('widget-template.js').then(r => r.ok ? r.text() : '').then(t => { widgetTpl = t; }).catch(() => {});
+fetch('widget-loader.js').then(r => r.ok ? r.text() : '').then(t => { widgetTpl = t; }).catch(() => {});
 function widgetScript() {
   if (!widgetTpl || !couple?.code) return '';
   const { url, key } = getCfg();
   const pp = s => ({ name: prof[s]?.name || '', gender: genderOf(s), avatar: okPath(prof[s]?.avatar) ? prof[s].avatar : null });
   const fb = { start_date: couple.start_date || null, bg: okPath(couple.bg) ? couple.bg : null, p1: pp('p1'), p2: pp('p2') };
-  const q = s => JSON.stringify(String(s)).slice(1, -1);
-  return widgetTpl.replace('__URL__', q(url)).replace('__KEY__', q(key)).replace('__CODE__', q(couple.code))
-    .replace('__APP__', q(location.origin + location.pathname)).replace('__FALLBACK__', JSON.stringify(fb));
+  const cfg = { url, key, code: couple.code, app: location.origin + location.pathname.replace(/[^/]*$/, ''), fallback: fb };
+  return widgetTpl.replace('__CFG__', JSON.stringify(cfg, null, 2));
 }
 function widgetCard() {
   return `<div class="card"><h3>Widget màn hình iPhone</h3>
     <ol class="steps">
       <li>Cài app miễn phí <b>Scriptable</b> trên App Store.</li>
-      <li>Bấm <b>Sao chép code widget</b> bên dưới.</li>
+      <li>Bấm <b>Sao chép code widget</b> bên dưới. Chỉ cần dán một lần, sau này widget tự cập nhật.</li>
       <li>Mở Scriptable → nút <b>+</b> → dán code → bấm tên ở trên cùng, đổi thành <b>Yêu ơi</b> → <b>Done</b>.</li>
       <li>Ra màn hình chính, giữ một chỗ trống → <b>Sửa → Thêm tiện ích</b> → chọn <b>Scriptable</b> (cỡ nhỏ, vừa hoặc lớn) → <b>Thêm</b>.</li>
       <li>Giữ widget → <b>Sửa tiện ích</b> → Script: chọn <b>Yêu ơi</b>.</li>
