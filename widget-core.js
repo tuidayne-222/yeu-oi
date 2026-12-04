@@ -119,12 +119,12 @@ function heartBadge(days, size, label) {
   // má hồng + điểm sáng
   c.setFillColor(new Color("#ffffff", 0.9)); c.fillEllipse(new Rect(ox + hs * 0.22, oy + hs * 0.26, hs * 0.08, hs * 0.08));
   c.setFillColor(new Color("#f5a3b0", 0.55));
-  c.fillEllipse(new Rect(ox + hs * 0.2, oy + hs * 0.5, hs * 0.11, hs * 0.06)); c.fillEllipse(new Rect(ox + hs * 0.69, oy + hs * 0.5, hs * 0.11, hs * 0.06));
+  c.fillEllipse(new Rect(ox + hs * 0.2, oy + hs * 0.6, hs * 0.09, hs * 0.05)); c.fillEllipse(new Rect(ox + hs * 0.71, oy + hs * 0.6, hs * 0.09, hs * 0.05));
   heartPath(c, ox + hs * 0.8, oy - hs * 0.04, hs * 0.17, new Color("#f2b134"));
   heartPath(c, ox - hs * 0.03, oy + hs * 0.6, hs * 0.12, new Color("#ffffff"));
   // chữ: căn giữa theo khối nhìn thấy (chữ số + nhãn), tâm khối ở khoảng 47% chiều cao tim
-  const txt = days.toLocaleString("vi-VN"), fs = hs * (txt.length <= 3 ? 0.3 : txt.length <= 5 ? 0.23 : 0.17), ls = hs * 0.092;
-  const digitsTop = oy + hs * 0.47 - (fs * 0.7 + hs * 0.035 + ls * 0.75) / 2;
+  const txt = days.toLocaleString("vi-VN"), fs = hs * (txt.length <= 3 ? 0.25 : txt.length <= 5 ? 0.2 : 0.15), ls = hs * 0.088;
+  const digitsTop = oy + hs * 0.5 - (fs * 0.7 + hs * 0.035 + ls * 0.75) / 2;
   c.setTextAlignedCenter();
   c.setFont(Font.heavyRoundedSystemFont(fs)); c.setTextColor(DEEP);
   c.drawTextInRect(txt, new Rect(0, digitsTop - fs * 0.25, size, fs * 1.3));
