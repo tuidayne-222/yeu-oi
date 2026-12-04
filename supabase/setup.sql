@@ -269,3 +269,7 @@ create policy yeuoi_push_del on public.push_subs for delete to authenticated usi
 create table if not exists public.app_secrets(name text primary key, value text not null);
 alter table public.app_secrets enable row level security;
 revoke all on public.app_secrets from anon, authenticated;
+
+-- Edge Function (service_role) cần quyền trên các bảng của app
+grant usage on schema public to service_role;
+grant select, insert, update, delete on all tables in schema public to service_role;
