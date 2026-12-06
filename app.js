@@ -642,3 +642,9 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   }).catch(() => {});
 }
 })();
+
+// chặn zoom: pinch & double-tap (iOS bỏ qua user-scalable)
+['gesturestart','gesturechange','gestureend'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault()));
+let lastTouchEnd = 0;
+document.addEventListener('touchend',e=>{ const t=Date.now(); if(t-lastTouchEnd<350 && !e.target.closest('input,textarea,select')) e.preventDefault(); lastTouchEnd=t; },{passive:false});
+document.addEventListener('touchmove',e=>{ if(e.touches && e.touches.length>1) e.preventDefault(); },{passive:false});
