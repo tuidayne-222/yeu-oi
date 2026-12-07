@@ -45,9 +45,9 @@ const fail = e => { console.error(e); toast(errText(e)); };
 const heroOrder = () => me ? [me === 'p1' ? 'p2' : 'p1', me] : SLOTS;
 const nameOf = s => prof[s]?.name || (s === 'p1' ? 'Anh' : 'Em');
 const genderOf = s => { const g = prof[s]?.gender; return g === 'nam' || g === 'nu' ? g : (s === 'p1' ? 'nam' : 'nu'); };
-const AV_PRESETS = [['capy','Capybara'],['cat','Mèo'],['bunny','Thỏ'],['bear','Gấu'],['dog','Cún'],['chick','Gà con']];
+const AV_PRESETS = [['snake','Rắn'],['dragon','Rồng'],['capy','Capybara'],['cat','Mèo'],['bunny','Thỏ'],['bear','Gấu'],['dog','Cún'],['chick','Gà con']];
 const presetOf = s => { const v = prof[s]?.avatar; const k = typeof v === 'string' && v.startsWith('preset:') ? v.slice(7) : null; return AV_PRESETS.some(p => p[0] === k) ? k : null; };
-const pet = s => presetOf(s) || (genderOf(s) === 'nam' ? 'capy' : 'cat');
+const pet = s => presetOf(s) || (genderOf(s) === 'nam' ? 'snake' : 'dragon');
 const petSvg = (s, cls = '') => `<svg class="${cls}" viewBox="0 0 120 110"><use href="#${pet(s)}"/></svg>`;
 const imgUrl = p => okPath(p) ? sb.storage.from('photos').getPublicUrl(p).data.publicUrl : '';
 const avHtml = s => { const u = imgUrl(prof[s]?.avatar); return u ? `<img src="${esc(u)}" alt="${esc(nameOf(s))}">` + petSvg(s, 'pet') : petSvg(s, 'mas'); };
@@ -244,7 +244,7 @@ function renderMem() {
   $('tl').innerHTML = list.length ? list.map(m => {
     const ph = (Array.isArray(m.photos) ? m.photos : []).filter(okPath).slice(0, 5);
     return `<article class="card mem"><span class="date"><svg><use href="#hrt"/></svg>${okDate(m.date) ? esc(fmt(m.date)) : ''}</span><button class="x" type="button" data-delmem="${esc(m.id)}">Xoá</button><strong>${esc(m.title)}</strong>${m.note ? `<p>${esc(m.note)}</p>` : ''}${ph.length ? `<div class="ph n${ph.length}">${ph.map((p, i) => `<button type="button" data-lb="${esc(m.id)}" data-i="${i}"><img src="${esc(imgUrl(p))}" alt="Ảnh kỷ niệm" loading="lazy"></button>`).join('')}</div>` : ''}${SLOTS.includes(m.slot) ? `<div class="meta" style="margin-top:8px">Lưu bởi ${esc(nameOf(m.slot))}</div>` : ''}</article>`;
-  }).join('') : `<div class="emptybox"><svg viewBox="0 0 120 110"><use href="#capy"/></svg>Chưa có kỷ niệm nào. Thêm kỷ niệm đầu tiên nhé!</div>`;
+  }).join('') : `<div class="emptybox"><svg viewBox="0 0 120 110"><use href="#snake"/></svg>Chưa có kỷ niệm nào. Thêm kỷ niệm đầu tiên nhé!</div>`;
 }
 let lbList = [], lbI = 0;
 const showLb = () => { $('lbImg').src = imgUrl(lbList[lbI]); $('lbCount').textContent = (lbI + 1) + ' / ' + lbList.length; $('lb').classList.toggle('one', lbList.length < 2); };
@@ -339,7 +339,7 @@ function renderNotes() {
   $('notes').innerHTML = list.length ? list.map(n => {
     const t = new Date(+n.at || 0), s = SLOTS.includes(n.slot) ? n.slot : null, mine = s === me;
     return `<div class="note${mine ? ' me' : ''}">${s ? petSvg(s) : ''}<div class="bub"><p>${esc(n.text)}</p><span class="meta">${esc(s ? nameOf(s) : '')} · ${pad(t.getHours())}:${pad(t.getMinutes())} ${pad(t.getDate())}/${pad(t.getMonth() + 1)}</span> <button class="x" type="button" data-delnote="${esc(n.id)}">Xoá</button></div></div>`;
-  }).join('') : `<div class="emptybox"><svg viewBox="0 0 120 110"><use href="#cat"/></svg>Chưa có lời nhắn nào.</div>`;
+  }).join('') : `<div class="emptybox"><svg viewBox="0 0 120 110"><use href="#dragon"/></svg>Chưa có lời nhắn nào.</div>`;
 }
 $('noteForm').addEventListener('submit', async e => {
   e.preventDefault(); const text = $('nText').value.trim(); if (!text) return;
@@ -437,7 +437,7 @@ function renderProf() {
       <form data-prof="1">
         <label>Tên<input name="name" maxlength="30" required value="${esc(p.name || '')}"></label>
         <label>Ngày tháng năm sinh<input type="date" name="birthday" max="${todayStr()}" value="${esc(b)}"></label>
-        <label>Giới tính<div class="seg"><button type="button" class="chip${g === 'nam' ? ' on' : ''}" data-g="nam">Nam · capybara</button><button type="button" class="chip${g === 'nu' ? ' on' : ''}" data-g="nu">Nữ · mèo</button></div></label>
+        <label>Giới tính<div class="seg"><button type="button" class="chip${g === 'nam' ? ' on' : ''}" data-g="nam">Nam</button><button type="button" class="chip${g === 'nu' ? ' on' : ''}" data-g="nu">Nữ</button></div></label>
         <input type="hidden" name="gender" value="${g}">
         <button type="submit">Lưu hồ sơ</button></form></div>
     ${partner}

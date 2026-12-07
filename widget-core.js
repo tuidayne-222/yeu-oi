@@ -27,8 +27,8 @@ async function loadImg(url) {
   try { const r = new Request(url); r.timeoutInterval = 12; const i = await r.loadImage(); fm.writeImage(p, i); return i; } catch (e) { return null; }
 }
 const photoUrl = path => path && /^[0-9a-f-]{36}\/[A-Za-z0-9_.-]+$/.test(path) ? SB_URL + "/storage/v1/object/public/photos/" + path : null;
-const PRESETS = ["capy", "cat", "bunny", "bear", "dog", "chick"];
-const petUrl = (g, av) => { const k = typeof av === "string" && av.startsWith("preset:") ? av.slice(7) : null; return APP_URL + "icons/" + (PRESETS.includes(k) ? k : g === "nu" ? "cat" : "capy") + ".png"; };
+const PRESETS = ["snake", "dragon", "capy", "cat", "bunny", "bear", "dog", "chick"];
+const petUrl = (g, av) => { const k = typeof av === "string" && av.startsWith("preset:") ? av.slice(7) : null; return APP_URL + "icons/" + (PRESETS.includes(k) ? k : g === "nu" ? "dragon" : "snake") + ".png"; };
 
 /* ---------- ngày ---------- */
 const pad = n => String(n).padStart(2, "0");
