@@ -1,8 +1,8 @@
 // Yêu ơi – service worker: mở app nhanh và offline, dữ liệu vẫn lấy từ Supabase khi có mạng.
 // Chỉ quản lý cache tên 'yeu-oi-*' để không ảnh hưởng app khác trên cùng tuidayne-222.github.io.
-const CACHE = 'yeu-oi-v24';
+const CACHE = 'yeu-oi-v25';
 const MEDIA = 'yeu-oi-media'; // ảnh và font: giữ qua các lần cập nhật
-const SHELL = ['./', './index.html', './app.js', './config.js', './vendor/supabase.js', './manifest.webmanifest', './widget-loader.js', './icons/snake.png', './icons/dragon.png', './icons/capy.png', './icons/cat.png', './icons/bunny.png', './icons/bear.png', './icons/dog.png', './icons/chick.png',
+const SHELL = ['./', './index.html', './app.js', './config.js', './vendor/supabase.js', './manifest.webmanifest', './widget-loader.js', './icons/snake.png', './icons/dragon.png', './icons/snake-cut.png', './icons/dragon-cut.png', './icons/capy.png', './icons/cat.png', './icons/bunny.png', './icons/bear.png', './icons/dog.png', './icons/chick.png',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {

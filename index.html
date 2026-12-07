@@ -172,7 +172,7 @@ body:not([data-screen=app]) .nav,body:not([data-screen=app]) .hb .ib,body:not([d
 .av{position:relative;width:clamp(84px,24vw,112px);aspect-ratio:1;border-radius:50%;border:4px solid #fff;background:var(--p2);box-shadow:0 6px 16px #c9546833;overflow:visible}
 .av img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
 .av>svg.mas{width:100%;height:100%;padding:8px}
-.av .pet{position:absolute;right:-14px;bottom:-10px;width:46px;height:42px;filter:drop-shadow(0 2px 2px #0002)}.av img.pet{right:-10px;bottom:-8px;width:40px;height:40px;border-radius:50%;border:2px solid #fff;object-fit:cover}
+.av .pet{position:absolute;right:-14px;bottom:-10px;width:46px;height:42px;filter:drop-shadow(0 2px 2px #0002)}.av img.pet{right:-16px;bottom:-12px;width:50px;height:50px;border-radius:0;object-fit:contain}
 .who b{font-family:"Baloo 2",sans-serif;font-size:20px;margin-top:8px;height:26px;line-height:26px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;display:block}
 .who i{font-style:normal;font-size:13px;font-weight:600;background:#fffd;border-radius:99px;padding:2px 9px 2px 4px;margin-top:5px;min-height:24px;white-space:nowrap;max-width:100%;overflow:hidden;display:inline-flex;align-items:center;gap:4px}.who i svg{width:18px;height:18px;flex:none}
 .big{position:relative;width:clamp(118px,34vw,150px);aspect-ratio:1;display:grid;place-items:center;text-align:center}
@@ -191,7 +191,7 @@ body:not([data-screen=app]) .nav,body:not([data-screen=app]) .hb .ib,body:not([d
 .alert b{font-family:"Baloo 2",sans-serif;font-size:24px;white-space:nowrap}
 </style>
 <main>
-<section class="page" id="p-load"><div class="emptybox" style="padding-top:60px"><img class="art" src="icons/snake.png" alt=""><p id="loadMsg">Đang mở…</p><button type="button" id="retry" hidden>Thử lại</button></div></section>
+<section class="page" id="p-load"><div class="emptybox" style="padding-top:60px"><img class="art cut" src="icons/snake-cut.png" alt=""><p id="loadMsg">Đang mở…</p><button type="button" id="retry" hidden>Thử lại</button></div></section>
 
 <section class="page" id="p-setup">
   <div class="card" style="text-align:center"><svg viewBox="0 0 120 110" style="width:100px;height:90px"><use href="#cat"/></svg><h2>Cài đặt lần đầu</h2><p class="hint">Dán thông tin Supabase của bạn (Project Settings → API). Chỉ cần làm một lần trên mỗi máy, hoặc điền sẵn vào file config.js để khỏi phải nhập.</p></div>
@@ -204,7 +204,7 @@ body:not([data-screen=app]) .nav,body:not([data-screen=app]) .hb .ib,body:not([d
 
 <section class="page" id="p-join">
   <div class="card" style="text-align:center">
-    <div style="display:flex;justify-content:center;gap:6px"><img class="art duo" src="icons/snake.png" alt=""><svg viewBox="0 0 24 24" style="width:30px;fill:var(--deep);align-self:center"><use href="#hrt"/></svg><img class="art duo" src="icons/dragon.png" alt=""></div>
+    <div style="display:flex;justify-content:center;gap:6px"><img class="art cut duo" src="icons/snake-cut.png" alt=""><svg viewBox="0 0 24 24" style="width:30px;fill:var(--deep);align-self:center"><use href="#hrt"/></svg><img class="art cut duo" src="icons/dragon-cut.png" alt=""></div>
     <h2>Chào mừng đến Yêu ơi</h2><p class="hint">Một người tạo cặp đôi rồi gửi mã cho người kia. Người kia nhập mã là hai bạn được kết nối.</p>
   </div>
   <form class="card" id="createForm">
@@ -249,7 +249,8 @@ body:not([data-screen=app]) .nav,body:not([data-screen=app]) .hb .ib,body:not([d
 <style>
 .moodnow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
 .mbox{border-radius:20px;padding:10px 12px;background:var(--p1);display:flex;gap:8px;align-items:center}
-.mbox>svg{width:42px;height:38px;flex:none}.mbox b{display:flex!important;align-items:center;gap:5px;white-space:nowrap;overflow:hidden}.mbox span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mbox{min-width:0;overflow:hidden}.mbox b svg{width:20px;height:20px;flex:none}.mbox>div{min-width:0}
+.mbox>svg{width:42px;height:38px;flex:none}.mbox>img{width:48px;height:48px;flex:none;object-fit:contain}
+.mbox:has(>img){flex-direction:column;gap:2px;padding:10px 8px 12px;text-align:center}.mbox>img{width:64px;height:64px}.mbox:has(>img)>div{width:100%}.mbox:has(>img) b{justify-content:center}.mbox b{display:flex!important;align-items:center;gap:5px;white-space:nowrap;overflow:hidden}.mbox span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mbox{min-width:0;overflow:hidden}.mbox b svg{width:20px;height:20px;flex:none}.mbox>div{min-width:0}
 .chip svg.mi{width:24px;height:24px;flex:none}.mbox b{display:block;font-size:16px;line-height:1.3}.mbox span{font-size:13px;color:var(--soft)}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
 .chip{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px 0 8px;background:var(--p1);color:var(--ink);box-shadow:none;border:2px solid var(--p3);font-weight:500}
@@ -306,8 +307,8 @@ label.ck{display:flex;align-items:center;gap:8px;color:var(--ink);font-weight:60
 .ph img{width:100%;height:100%;object-fit:cover;display:block}
 .x{min-height:32px;padding:0 12px;font-size:13px;background:transparent;color:var(--soft);border:1.5px solid var(--p4);box-shadow:none;font-weight:500}
 .mem .x{position:absolute;top:14px;right:14px}
-.emptybox{text-align:center;padding:24px 10px;color:var(--soft)}.emptybox svg{width:110px;height:100px;display:block;margin:0 auto 6px}.emptybox img.art{width:100px;height:100px;border-radius:50%;object-fit:cover;display:block;margin:0 auto 10px;border:3px solid #fff;box-shadow:0 4px 12px #c9546833}
-img.art.duo{width:92px;height:92px;border-radius:50%;object-fit:cover;border:3px solid #fff;box-shadow:0 4px 12px #c9546833}
+.emptybox{text-align:center;padding:24px 10px;color:var(--soft)}.emptybox svg{width:110px;height:100px;display:block;margin:0 auto 6px}.emptybox img.art{width:112px;height:112px;object-fit:contain;display:block;margin:0 auto 8px}
+img.art.duo{width:100px;height:100px;object-fit:contain}
 </style>
 <section class="page" id="p-ky-niem">
   <h2>Kỷ niệm của chúng mình</h2>
@@ -322,7 +323,7 @@ img.art.duo{width:92px;height:92px;border-radius:50%;object-fit:cover;border:3px
 
 <style>
 .note{display:flex;gap:8px;align-items:flex-end;margin-bottom:12px}.note.me{flex-direction:row-reverse}
-.note>svg{width:40px;height:36px;flex:none}
+.note>svg{width:40px;height:36px;flex:none}.note>img{width:44px;height:44px;flex:none;object-fit:contain}
 .bub{background:var(--white);border-radius:20px 20px 20px 6px;padding:10px 14px;max-width:78%;box-shadow:0 4px 12px #e07a8b1a}
 .note.me .bub{background:var(--deep);color:#fff;border-radius:20px 20px 6px 20px}.note.me .meta,.note.me .x{color:#fffd;border-color:#fff8}
 .bub p{margin:0 0 4px;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -414,10 +415,10 @@ img.art.duo{width:92px;height:92px;border-radius:50%;object-fit:cover;border:3px
 <style>
 .dlg{border:0;border-radius:28px;padding:22px;width:min(400px,92vw);background:var(--white);color:var(--ink);box-shadow:0 20px 60px #5a2e3855}
 .dlg::backdrop{background:#5a2e3866}.dlg .acts{display:flex;gap:10px;justify-content:flex-end;margin-top:8px}
-.dlg .pic{display:block;width:90px;height:80px;margin:0 auto 6px}.dlg img.pic{width:84px;height:84px;border-radius:50%;object-fit:cover;border:3px solid #fff;box-shadow:0 4px 12px #c9546833}
+.dlg .pic{display:block;width:90px;height:80px;margin:0 auto 6px}.dlg img.pic{width:96px;height:96px;object-fit:contain}
 </style>
 <dialog class="dlg" id="dateDlg"><form id="dateForm">
-  <img class="pic art" src="icons/dragon.png" alt="">
+  <img class="pic art cut" src="icons/dragon-cut.png" alt="">
   <h2 style="text-align:center">Mình yêu nhau từ ngày nào?</h2>
   <label>Ngày bắt đầu yêu<input type="date" id="fStart" required></label>
   <div class="hint" id="startMsg"></div>

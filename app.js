@@ -49,8 +49,9 @@ const AV_PRESETS = [['snake','Rắn'],['dragon','Rồng'],['capy','Capybara'],['
 const presetOf = s => { const v = prof[s]?.avatar; const k = typeof v === 'string' && v.startsWith('preset:') ? v.slice(7) : null; return AV_PRESETS.some(p => p[0] === k) ? k : null; };
 const pet = s => presetOf(s) || (genderOf(s) === 'nam' ? 'snake' : 'dragon');
 const RASTER = ['snake', 'dragon'];
-const art = (k, cls = '') => RASTER.includes(k) ? `<img class="art ${cls}" src="icons/${k}.png" alt="">` : `<svg class="${cls}" viewBox="0 0 120 110"><use href="#${k}"/></svg>`;
-const petSvg = (s, cls = '') => art(pet(s), cls);
+// round = ảnh có nền cắt tròn (avatar); còn lại dùng bản đã tách nền
+const art = (k, cls = '', round = false) => RASTER.includes(k) ? `<img class="art ${round ? 'rd' : 'cut'} ${cls}" src="icons/${k}${round ? '' : '-cut'}.png" alt="">` : `<svg class="${cls}" viewBox="0 0 120 110"><use href="#${k}"/></svg>`;
+const petSvg = (s, cls = '') => art(pet(s), cls, cls === 'mas');
 const imgUrl = p => okPath(p) ? sb.storage.from('photos').getPublicUrl(p).data.publicUrl : '';
 const avHtml = (s, mini = false) => { const u = imgUrl(prof[s]?.avatar); return u ? `<img src="${esc(u)}" alt="${esc(nameOf(s))}">` + (mini ? '' : petSvg(s, 'pet')) : petSvg(s, 'mas'); };
 
@@ -435,7 +436,7 @@ function renderProf() {
       <h3>${esc(nameOf(me))} <span class="tag">Bạn</span></h3><div class="hint" style="margin-bottom:10px">${esc(ageOf(b))}</div>
       <div class="acts"><label class="lbl">Tải ảnh của bạn<input type="file" accept="image/*" data-avin class="fx"></label></div>
       <div class="hint">Hoặc chọn avatar có sẵn</div>
-      <div class="presetrow">${AV_PRESETS.map(([k, l]) => `<button type="button" data-preset-av="${k}" class="${pet(me) === k && !imgUrl(prof[me]?.avatar) ? 'on' : ''}" aria-label="${l}" title="${l}">${art(k)}</button>`).join('')}</div>
+      <div class="presetrow">${AV_PRESETS.map(([k, l]) => `<button type="button" data-preset-av="${k}" class="${pet(me) === k && !imgUrl(prof[me]?.avatar) ? 'on' : ''}" aria-label="${l}" title="${l}">${art(k, '', true)}</button>`).join('')}</div>
       <form data-prof="1">
         <label>Tên<input name="name" maxlength="30" required value="${esc(p.name || '')}"></label>
         <label>Ngày tháng năm sinh<input type="date" name="birthday" max="${todayStr()}" value="${esc(b)}"></label>
