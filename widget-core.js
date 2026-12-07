@@ -28,7 +28,9 @@ async function loadImg(url) {
 }
 const photoUrl = path => path && /^[0-9a-f-]{36}\/[A-Za-z0-9_.-]+$/.test(path) ? SB_URL + "/storage/v1/object/public/photos/" + path : null;
 const PRESETS = ["snake", "dragon", "capy", "cat", "bunny", "bear", "dog", "chick"];
-const petUrl = (g, av) => { const k = typeof av === "string" && av.startsWith("preset:") ? av.slice(7) : null; return APP_URL + "icons/" + (PRESETS.includes(k) ? k : g === "nu" ? "dragon" : "snake") + ".png"; };
+const RASTER = ["snake", "dragon"]; // ảnh vẽ tay full khung -> cắt tròn như ảnh thật
+const petKey = (g, av) => { const k = typeof av === "string" && av.startsWith("preset:") ? av.slice(7) : null; return PRESETS.includes(k) ? k : g === "nu" ? "dragon" : "snake"; };
+const petUrl = (g, av) => APP_URL + "icons/" + petKey(g, av) + ".png";
 
 /* ---------- ngày ---------- */
 const pad = n => String(n).padStart(2, "0");
@@ -290,7 +292,7 @@ if (!d || !d.start_date) {
   const [p1, p2] = ME ? [P(ME === "p1" ? "p2" : "p1"), P(ME)] : [P("p1"), P("p2")];
   const names = { p1: P("p1").name, p2: P("p2").name };
   const upcoming = specialDays(d, start, names), due = upcoming.filter(o => o.left <= o.remind);
-  const imgOf = async p => { const ph = await loadImg(photoUrl(p.avatar)); return ph ? [ph, false] : [await loadImg(petUrl(p.gender, p.avatar)), true]; };
+  const imgOf = async p => { const ph = await loadImg(photoUrl(p.avatar)); return ph ? [ph, false] : [await loadImg(petUrl(p.gender, p.avatar)), !RASTER.includes(petKey(p.gender, p.avatar))]; };
 
   if (fam === "small") {
     w.setPadding(4, 6, 10, 6);

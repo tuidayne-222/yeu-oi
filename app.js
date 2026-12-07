@@ -48,9 +48,11 @@ const genderOf = s => { const g = prof[s]?.gender; return g === 'nam' || g === '
 const AV_PRESETS = [['snake','Rắn'],['dragon','Rồng'],['capy','Capybara'],['cat','Mèo'],['bunny','Thỏ'],['bear','Gấu'],['dog','Cún'],['chick','Gà con']];
 const presetOf = s => { const v = prof[s]?.avatar; const k = typeof v === 'string' && v.startsWith('preset:') ? v.slice(7) : null; return AV_PRESETS.some(p => p[0] === k) ? k : null; };
 const pet = s => presetOf(s) || (genderOf(s) === 'nam' ? 'snake' : 'dragon');
-const petSvg = (s, cls = '') => `<svg class="${cls}" viewBox="0 0 120 110"><use href="#${pet(s)}"/></svg>`;
+const RASTER = ['snake', 'dragon'];
+const art = (k, cls = '') => RASTER.includes(k) ? `<img class="art ${cls}" src="icons/${k}.png" alt="">` : `<svg class="${cls}" viewBox="0 0 120 110"><use href="#${k}"/></svg>`;
+const petSvg = (s, cls = '') => art(pet(s), cls);
 const imgUrl = p => okPath(p) ? sb.storage.from('photos').getPublicUrl(p).data.publicUrl : '';
-const avHtml = s => { const u = imgUrl(prof[s]?.avatar); return u ? `<img src="${esc(u)}" alt="${esc(nameOf(s))}">` + petSvg(s, 'pet') : petSvg(s, 'mas'); };
+const avHtml = (s, mini = false) => { const u = imgUrl(prof[s]?.avatar); return u ? `<img src="${esc(u)}" alt="${esc(nameOf(s))}">` + (mini ? '' : petSvg(s, 'pet')) : petSvg(s, 'mas'); };
 
 /* ---------- screens / routing ---------- */
 const PAGES = ['dem-ngay', 'ky-niem', 'loi-nhan', 'vong-quay', 'ca-nhan'];
@@ -99,7 +101,7 @@ function renderHero() {
   const bg = imgUrl(couple?.bg);
   $('heroBg').style.backgroundImage = bg ? `url("${bg.replace(/"/g, '%22')}")` : '';
   $('bgReset').hidden = !bg;
-  $('meBtn').innerHTML = me ? avHtml(me).replace(/<svg class="pet"[\s\S]*$/, '') : '';
+  $('meBtn').innerHTML = me ? avHtml(me, true) : '';
 }
 
 /* ---------- special days ---------- */
@@ -244,7 +246,7 @@ function renderMem() {
   $('tl').innerHTML = list.length ? list.map(m => {
     const ph = (Array.isArray(m.photos) ? m.photos : []).filter(okPath).slice(0, 5);
     return `<article class="card mem"><span class="date"><svg><use href="#hrt"/></svg>${okDate(m.date) ? esc(fmt(m.date)) : ''}</span><button class="x" type="button" data-delmem="${esc(m.id)}">Xoá</button><strong>${esc(m.title)}</strong>${m.note ? `<p>${esc(m.note)}</p>` : ''}${ph.length ? `<div class="ph n${ph.length}">${ph.map((p, i) => `<button type="button" data-lb="${esc(m.id)}" data-i="${i}"><img src="${esc(imgUrl(p))}" alt="Ảnh kỷ niệm" loading="lazy"></button>`).join('')}</div>` : ''}${SLOTS.includes(m.slot) ? `<div class="meta" style="margin-top:8px">Lưu bởi ${esc(nameOf(m.slot))}</div>` : ''}</article>`;
-  }).join('') : `<div class="emptybox"><svg viewBox="0 0 120 110"><use href="#snake"/></svg>Chưa có kỷ niệm nào. Thêm kỷ niệm đầu tiên nhé!</div>`;
+  }).join('') : `<div class="emptybox">${art('snake')}Chưa có kỷ niệm nào. Thêm kỷ niệm đầu tiên nhé!</div>`;
 }
 let lbList = [], lbI = 0;
 const showLb = () => { $('lbImg').src = imgUrl(lbList[lbI]); $('lbCount').textContent = (lbI + 1) + ' / ' + lbList.length; $('lb').classList.toggle('one', lbList.length < 2); };
@@ -312,7 +314,7 @@ let popShown = 0, popT;
 function showPop(n) {
   if (!n || n.at === popShown) return; popShown = n.at;
   const t = new Date(+n.at || 0);
-  $('popAv').innerHTML = avHtml(n.slot).replace(/<svg class="pet"[\s\S]*$/, '');
+  $('popAv').innerHTML = avHtml(n.slot, true);
   $('popName').textContent = nameOf(n.slot) + ' nhắn cho bạn';
   $('popTime').textContent = pad(t.getHours()) + ':' + pad(t.getMinutes()) + ' · ' + pad(t.getDate()) + '/' + pad(t.getMonth() + 1);
   $('popText').textContent = n.text;
@@ -339,7 +341,7 @@ function renderNotes() {
   $('notes').innerHTML = list.length ? list.map(n => {
     const t = new Date(+n.at || 0), s = SLOTS.includes(n.slot) ? n.slot : null, mine = s === me;
     return `<div class="note${mine ? ' me' : ''}">${s ? petSvg(s) : ''}<div class="bub"><p>${esc(n.text)}</p><span class="meta">${esc(s ? nameOf(s) : '')} · ${pad(t.getHours())}:${pad(t.getMinutes())} ${pad(t.getDate())}/${pad(t.getMonth() + 1)}</span> <button class="x" type="button" data-delnote="${esc(n.id)}">Xoá</button></div></div>`;
-  }).join('') : `<div class="emptybox"><svg viewBox="0 0 120 110"><use href="#dragon"/></svg>Chưa có lời nhắn nào.</div>`;
+  }).join('') : `<div class="emptybox">${art('dragon')}Chưa có lời nhắn nào.</div>`;
 }
 $('noteForm').addEventListener('submit', async e => {
   e.preventDefault(); const text = $('nText').value.trim(); if (!text) return;
@@ -433,7 +435,7 @@ function renderProf() {
       <h3>${esc(nameOf(me))} <span class="tag">Bạn</span></h3><div class="hint" style="margin-bottom:10px">${esc(ageOf(b))}</div>
       <div class="acts"><label class="lbl">Tải ảnh của bạn<input type="file" accept="image/*" data-avin class="fx"></label></div>
       <div class="hint">Hoặc chọn avatar có sẵn</div>
-      <div class="presetrow">${AV_PRESETS.map(([k, l]) => `<button type="button" data-preset-av="${k}" class="${pet(me) === k && !imgUrl(prof[me]?.avatar) ? 'on' : ''}" aria-label="${l}" title="${l}"><svg viewBox="0 0 120 110"><use href="#${k}"/></svg></button>`).join('')}</div>
+      <div class="presetrow">${AV_PRESETS.map(([k, l]) => `<button type="button" data-preset-av="${k}" class="${pet(me) === k && !imgUrl(prof[me]?.avatar) ? 'on' : ''}" aria-label="${l}" title="${l}">${art(k)}</button>`).join('')}</div>
       <form data-prof="1">
         <label>Tên<input name="name" maxlength="30" required value="${esc(p.name || '')}"></label>
         <label>Ngày tháng năm sinh<input type="date" name="birthday" max="${todayStr()}" value="${esc(b)}"></label>
