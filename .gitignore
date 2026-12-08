@@ -1,0 +1,5 @@
+# kết quả và bộ nhớ tạm khi chạy test
+tests/out/
+tests/.cache/
+__pycache__/
+node_modules/

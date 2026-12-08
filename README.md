@@ -2,7 +2,7 @@
 
 App (PWA) cài lên màn hình chính điện thoại, đồng bộ trực tiếp giữa 2 máy qua Supabase.
 
-Tính năng: đếm ngày yêu, tâm trạng mỗi ngày, nhắc ngày đặc biệt (14/2, 8/3, 20/10, sinh nhật…), kỷ niệm kèm tối đa 5 ảnh, lời nhắn, vòng quay random, hồ sơ cá nhân (ảnh đại diện, ngày sinh, capybara cho nam và mèo cho nữ), ảnh nền cho khu đếm ngày.
+Tính năng: đếm ngày yêu, tâm trạng mỗi ngày, nhắc ngày đặc biệt (14/2, 8/3, 20/10, sinh nhật…), kỷ niệm kèm tối đa 5 ảnh, lời nhắn, vòng quay random, hồ sơ cá nhân (ảnh đại diện, ngày sinh; mặc định rắn cho nam và rồng cho nữ), ảnh nền cho khu đếm ngày.
 
 ## 1. Tạo Supabase (khoảng 5 phút, miễn phí)
 
@@ -60,3 +60,7 @@ Sửa file rồi push lên repo. Khi sửa nhiều, tăng số trong `sw.js` (`y
 Trong app: ảnh đại diện góc trên → **Widget màn hình iPhone** → **Sao chép code widget** → dán vào Scriptable **một lần**.
 Code dán vào chỉ là loader nhỏ; giao diện nằm ở `widget-core.js` và được tải lại mỗi giờ, nên sửa file này là widget trên điện thoại tự cập nhật.
 Để widget tự đổi ảnh nền và ảnh đại diện, hàm `widget_info` trong `supabase/setup.sql` phải trả về `bg` và `avatar` (chạy lại phần cuối file SQL một lần).
+
+## Dành cho người sửa code
+
+Đọc [`DEV.md`](DEV.md): cấu trúc, Supabase, widget, service worker, cách chạy test trong `tests/`, các lỗi đã gặp.
