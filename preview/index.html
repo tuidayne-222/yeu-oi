@@ -155,6 +155,10 @@ body:not([data-screen=app]) .nav,body:not([data-screen=app]) .hb .ib,body:not([d
 .nav a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;font-size:clamp(10.5px,2.9vw,12px);letter-spacing:-.01em;white-space:nowrap;overflow:hidden;font-weight:600;color:var(--soft);text-decoration:none;border-radius:16px}
 .nav a svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .nav a.on{color:var(--deeper);background:var(--p3)}
+/* tính năng thêm chưa sẵn sàng (Supabase chưa có bảng mới) */
+.fxwait{display:none;text-align:center}.fxwait h3{margin:4px 0 6px;font-family:"Baloo 2",sans-serif;color:var(--deeper)}.fxwait p{margin:0;color:var(--soft)}
+body.fxoff .fxwait{display:block}body.fxoff .fxpage>:not(.fxwait):not(.backl):not(h2):not(.fxkeep){display:none}body.fxoff .fxkeep a[href="#tu-do"]{display:none}
+body.fxoff #homeTop,body.fxoff #bellBtn{display:none}
 </style>
 <header class="top"><div class="in">
   <h1><svg><use href="#hrt"/></svg>Yêu ơi</h1>
@@ -471,12 +475,12 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 
 <script>(()=>{const box=()=>{let d=document.getElementById('__err');if(!d){d=document.createElement('pre');d.id='__err';d.style.cssText='position:fixed;left:0;right:0;top:0;z-index:99999;margin:0;background:#b00020;color:#fff;font:11px monospace;white-space:pre-wrap;max-height:40vh;overflow:auto';document.body.appendChild(d)}return d};
 const add=t=>{try{box().textContent+=t+'\n'}catch(e){}};addEventListener('error',e=>add('ERR '+e.message+' @'+(e.filename||'').split('/').pop()+':'+e.lineno));
-addEventListener('unhandledrejection',e=>add('REJ '+(e.reason&&e.reason.stack||e.reason)));const ce=console.error;console.error=(...a)=>{add('CE '+a.map(x=>x&&x.stack||x).join(' '));ce(...a)}})()</script><script src="mock-supabase.js?v=1797421537"></script>
+addEventListener('unhandledrejection',e=>add('REJ '+(e.reason&&e.reason.stack||e.reason)));const ce=console.error;console.error=(...a)=>{add('CE '+a.map(x=>x&&x.stack||x).join(' '));ce(...a)}})()</script><script src="mock-supabase.js?v=1797427294"></script>
 <script>window.YEU_CONFIG={url:'https://x.supabase.co',anonKey:'k'.repeat(40)}</script>
-<script src="fx-home.js?v=1797421537"></script>
-<script src="fx-lists.js?v=1797421537"></script>
-<script src="fx-closet.js?v=1797421537"></script>
-<script src="fx-games.js?v=1797421537"></script>
-<script src="app.js?v=1797421537"></script>
+<script src="fx-home.js?v=1797427294"></script>
+<script src="fx-lists.js?v=1797427294"></script>
+<script src="fx-closet.js?v=1797427294"></script>
+<script src="fx-games.js?v=1797427294"></script>
+<script src="app.js?v=1797427294"></script>
 </body>
 </html>

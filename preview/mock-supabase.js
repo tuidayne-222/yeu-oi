@@ -122,6 +122,9 @@
       return g.state;
     }
   };
+  const NOFX = /[?&]nofx=1/.test(location.search);
+  const NEWT = ['activity', 'moments', 'errands', 'wishes', 'games', 'game_msgs', 'closet'];
+  const missing = t => { const err = { code: 'PGRST205', message: "Could not find the table 'public." + t + "' in the schema cache" }; const c = new Proxy({}, { get: (o, k) => k === 'then' ? (res, rej) => Promise.resolve({ data: null, error: err }).then(res, rej) : () => c }); return c; };
   window.supabase = {
     createClient() {
       return {
@@ -129,10 +132,11 @@
           getSession: async () => ({ data: { session: { user: { id: 'u1' } } } }),
           signInAnonymously: async () => ({ data: { session: { user: { id: 'u1' } } } })
         },
-        from: q,
+        // ?nofx=1: giả lập Supabase chưa chạy setup.sql mới (chưa có bảng của tính năng thêm)
+        from: t => NOFX && NEWT.includes(t) ? missing(t) : q(t),
         rpc: async (f, args) => { window.__log.push(['rpc', f, args || null]); const v = f in RPC ? RPC[f](args || {}) : 'p1'; return v && v.error ? { data: null, error: v.error } : { data: v, error: null } },
         functions: { invoke: async (n, o) => { window.__log.push(['fn', n, o || null]); return { data: { key: 'BFAKE' }, error: null } } },
-        channel() { const c = { on() { return c }, subscribe(cb) { setTimeout(() => cb && cb('SUBSCRIBED'), 50); return c } }; return c },
+        channel() { let bad = false; const c = { on(e, f) { if (NOFX && f && NEWT.includes(f.table)) bad = true; return c }, subscribe(cb) { setTimeout(() => cb && cb(bad ? 'CHANNEL_ERROR' : 'SUBSCRIBED'), 50); return c } }; return c },
         removeChannel() {},
         storage: {
           from() {

@@ -95,8 +95,8 @@ document.querySelector('main').insertAdjacentHTML('beforeend', `
   <div id="gOpen"></div>
   <div class="gsec"><h3>Lần lượt</h3><span class="meta">mỗi người một lượt</span></div><div class="gtiles" id="gTurn"></div>
   <div class="gsec"><h3>Cùng lúc</h3><span class="meta">ai nhanh hơn thắng</span></div><div class="gtiles" id="gRace"></div>
-  <div class="gsec"><h3>Thêm cho vui</h3></div>
-  <div class="gtiles"><a class="gtile" href="#vong-quay">${SPIN}<span><b>Vòng quay</b><i>Ăn gì, ai rửa bát…</i></span></a><a class="gtile" href="#tu-do">${SHIRT}<span><b>Tủ đồ</b><i id="gCoin">Đổi đồ cho nhân vật</i></span></a></div>
+  <div class="gsec fxkeep"><h3>Thêm cho vui</h3></div>
+  <div class="gtiles fxkeep"><a class="gtile" href="#vong-quay">${SPIN}<span><b>Vòng quay</b><i>Ăn gì, ai rửa bát…</i></span></a><a class="gtile" href="#tu-do">${SHIRT}<span><b>Tủ đồ</b><i id="gCoin">Đổi đồ cho nhân vật</i></span></a></div>
   <div id="gDone"></div>
 </section>
 <section class="page gpage" id="p-game"><a class="backl" href="#cung-nhau"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Cùng nhau</a>

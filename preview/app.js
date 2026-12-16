@@ -52,6 +52,7 @@ function ago(at) {
 // Các tính năng thêm (fx-*.js) đăng ký vào YO.mods trước khi app.js chạy
 const YO = window.YO = window.YO || { mods: [] };
 const MODS = () => YO.mods || [];
+let fxReady = null; // null: chưa biết, false: Supabase chưa có bảng mới (setup.sql), true: dùng được
 const runMods = (k, ...a) => MODS().forEach(m => { try { if (m[k]) m[k](...a); } catch (e) { console.error(e); } });
 
 /* ---------- names / pets ---------- */
@@ -71,6 +72,14 @@ const avHtml = (s, mini = false) => { const u = imgUrl(prof[s]?.avatar); return 
 /* ---------- screens / routing ---------- */
 const PAGES = ['dem-ngay', 'ky-niem', 'loi-nhan', 'vong-quay', 'ca-nhan', ...MODS().flatMap(m => m.pages || [])];
 const TAB_OF = Object.assign({ 'vong-quay': 'cung-nhau' }, ...MODS().map(m => m.parent || {}));
+// Thông báo nhẹ trên các trang của tính năng thêm khi Supabase chưa có bảng mới
+MODS().flatMap(m => m.pages || []).forEach(x => {
+  const el = $('p-' + x); if (!el) return;
+  el.classList.add('fxpage');
+  const box = '<div class="card fxwait"><h3>Sắp có rồi nè</h3><p>Phần này đang được chuẩn bị, mở lại app sau một lúc là dùng được.</p></div>';
+  const b = el.querySelector(':scope > .backl, :scope > h2');
+  if (b) b.insertAdjacentHTML('afterend', box); else el.insertAdjacentHTML('afterbegin', box);
+});
 const hashPage = () => { const h = location.hash.slice(1).split(':')[0]; return PAGES.includes(h) ? h : 'dem-ngay'; };
 const hashArg = () => location.hash.slice(1).split(':').slice(1).join(':');
 function screen(name) {
@@ -85,7 +94,7 @@ function route() {
   document.querySelectorAll('#tabs a').forEach(a => a.classList.toggle('on', a.dataset.p === tab));
   $('meBtn').classList.toggle('on', p === 'ca-nhan');
   if (p === 'vong-quay') drawWheel();
-  runMods('route', p, hashArg());
+  if (fxReady !== false) runMods('route', p, hashArg());
 }
 addEventListener('hashchange', () => { route(); scrollTo(0, 0); });
 
@@ -217,6 +226,7 @@ $('moodForm').addEventListener('submit', async e => {
 
 /* ---------- hoạt động (nhớ, tâm trạng, khoảnh khắc…): ghi + báo cho người kia ---------- */
 async function logAct(kind, text, ref) {
+  if (fxReady === false) return null;
   try {
     const { data, error } = await sb.from('activity').insert({ couple_id: couple.id, slot: me, kind, text: String(text || '').slice(0, 200), ref: ref || null, at: Date.now() }).select('id,at').single();
     if (error) { console.warn(error); return null; }
@@ -599,27 +609,55 @@ async function loadWheel(animate) {
   if (!spinning) showRes();
 }
 async function loadDays() { const { data } = await sb.from('special_days').select('id,title,date,yearly,remind,slot,at').eq('couple_id', couple.id).limit(200); if (data) { sdays = data; renderSpecial(); } }
-async function loadAll() { await Promise.all([loadCouple(), loadMembers(), loadMoods(), loadMems(), loadNotes(), loadWheel(false), loadDays(), ...MODS().filter(m => m.load).map(m => m.load().catch(e => console.warn(e)))]); }
+/* Các tính năng thêm cần bảng mới (setup.sql). Khi Supabase chưa có bảng thì tạm ẩn, tính năng cũ vẫn chạy bình thường. */
+const missingTable = e => !!e && (e.code === 'PGRST205' || e.code === '42P01' || /does not exist|could not find the table/i.test(e.message || ''));
+async function checkFx() {
+  if (fxReady) return;
+  try {
+    const { error } = await sb.from('activity').select('id').eq('couple_id', couple.id).limit(1);
+    if (!error) fxReady = true; else if (missingTable(error)) fxReady = false;
+  } catch (e) { console.warn(e); }
+  document.body.classList.toggle('fxoff', fxReady === false);
+}
+async function loadMods() {
+  const was = fxReady;
+  await checkFx();
+  if (fxReady === false) return;
+  if (was === false && fxReady) route();
+  await Promise.all(MODS().filter(m => m.load).map(m => m.load().catch(e => console.warn(e))));
+  if (fxReady && chan && !chanX) subscribeX();
+}
+async function loadAll() { await Promise.all([loadCouple(), loadMembers(), loadMoods(), loadMems(), loadNotes(), loadWheel(false), loadDays(), loadMods()]); }
 
 let chan = null;
 function subscribe() {
   if (chan) sb.removeChannel(chan);
+  subscribeX();
   const on = (table, fn) => chan.on('postgres_changes', { event: '*', schema: 'public', table }, fn);
   chan = sb.channel('yeu-' + couple.id);
   on('couples', () => loadCouple()); on('members', () => loadMembers()); on('moods', () => loadMoods());
   on('memories', () => loadMems()); on('notes', () => loadNotes()); on('wheel', () => loadWheel(true)); on('special_days', () => loadDays());
-  MODS().forEach(m => Object.entries(m.tables || {}).forEach(([t, fn]) => on(t, p => fn(p))));
   chan.subscribe(st => {
     if (st === 'SUBSCRIBED') setSync(true, 'Đã đồng bộ');
     else if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' || st === 'CLOSED') setSync(false, navigator.onLine ? 'Đang kết nối lại…' : 'Offline');
   });
+}
+// Kênh riêng cho bảng của tính năng thêm: nếu kênh này lỗi thì kênh chính vẫn đồng bộ bình thường
+let chanX = null;
+function subscribeX() {
+  if (chanX) sb.removeChannel(chanX);
+  chanX = null;
+  if (!fxReady || !couple) return;
+  chanX = sb.channel('yeu-x-' + couple.id);
+  MODS().forEach(m => Object.entries(m.tables || {}).forEach(([t, fn]) => chanX.on('postgres_changes', { event: '*', schema: 'public', table: t }, p => fn(p))));
+  chanX.subscribe();
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && couple) loadAll(); });
 addEventListener('online', () => { if (couple) { loadAll(); subscribe(); } });
 addEventListener('offline', () => setSync(false, 'Offline'));
 
 /* ---------- join / create ---------- */
-function leaveLocal(msg) { runMods('reset'); couple = null; me = null; if (chan) { sb.removeChannel(chan); chan = null; } screen('join'); if (msg) toast(msg); }
+function leaveLocal(msg) { runMods('reset'); couple = null; me = null; if (chan) { sb.removeChannel(chan); chan = null; } if (chanX) { sb.removeChannel(chanX); chanX = null; } fxReady = null; document.body.classList.remove('fxoff'); screen('join'); if (msg) toast(msg); }
 async function afterJoin() {
   // Mở từ widget (?link=…): gắn máy/trình duyệt này vào đúng hồ sơ, không phải ghép cặp lại
   const link = new URLSearchParams(location.search).get('link');
