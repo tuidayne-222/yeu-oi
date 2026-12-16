@@ -9,10 +9,12 @@ const D = () => f.contentDocument, Wn = () => f.contentWindow, q = s => D().quer
 const click = el => { if (!el) throw new Error('không thấy nút'); el.click(); };
 const go = async h => { Wn().location.hash = h; await W(500); };
 const g = id => Wn().__db.games.find(x => x.id === id);
+const reload = async () => { Wn().dispatchEvent(new Event('online')); await W(700); };
 const errs = () => (D().getElementById('__err') || {}).textContent || '';
 const SOL = { 0: 6, 3: 3, 6: 3, 7: 5, 9: 6, 13: 2, 14: 6, 15: 1, 19: 4, 21: 5, 24: 2, 26: 1, 28: 3, 29: 5, 30: 4, 31: 3, 33: 2, 34: 6 };
 async function fill(cells) { for (const [i, v] of cells) { click(q(`[data-sudo="${i}"]`)); await W(30); click(q(`[data-pad="${v}"]`)); await W(30); } }
 async function run() {
+  Object.keys(localStorage).filter(k => k.startsWith('yeu-oi-race-')).forEach(k => localStorage.removeItem(k));
   f.src = 'index.html?t=' + Date.now() + '#cung-nhau'; await new Promise(r => f.onload = r); await W(1500);
   qa('#popX').forEach(b => b.click());
   // 1. Sudoku: lưu tiến độ
@@ -42,7 +44,7 @@ async function run() {
     const s = g('g7'); log(s.state.b[24] === 'a' && s.turn === 'p2' && s.state.b !== before, 'Thả 4: thả cột 4, quân rơi xuống ô trống thấp nhất, chuyển lượt');
     click(q('[data-four="2"]')); await W(300); log(g('g7').state.b === s.state.b, 'Thả 4: không đi được khi chưa tới lượt');
     // thắng: dựng sẵn 3 quân hàng dưới
-    Object.assign(g('g7'), { turn: 'p1', state: { b: '.'.repeat(35) + 'aaa....', last: 37 } }); await go('#cung-nhau'); await go('#game:g7');
+    Object.assign(g('g7'), { turn: 'p1', state: { b: '.'.repeat(35) + 'aaa....', last: 37 } }); await reload(); await go('#cung-nhau'); await go('#game:g7');
     click(q('[data-four="3"]')); await W(400); log(g('g7').status === 'done' && g('g7').winner === 'p1', 'Thả 4: 4 quân liền hàng ngang là thắng');
   } catch (e) { log(false, 'Thả 4 lỗi: ' + e.message); }
   // 3. Cờ lật
@@ -51,7 +53,7 @@ async function run() {
     log(can.length === 4, 'Cờ lật: có 4 chỗ đặt được lúc mở ván (' + can.join(',') + ')');
     click(q(`[data-flip="${can[0]}"]`)); await W(400); const b = g('g8').state.b;
     log([...b].filter(x => x === 'X').length === 4 && [...b].filter(x => x === 'O').length === 1 && g('g8').turn === 'p2', 'Cờ lật: đặt quân lật 1 quân của người kia, 4–1, chuyển lượt');
-    Object.assign(g('g8'), { turn: 'p1' }); await go('#cung-nhau'); await go('#game:g8');
+    Object.assign(g('g8'), { turn: 'p1' }); await reload(); await go('#cung-nhau'); await go('#game:g8');
     const nope = qa('[data-flip]').find(x => !x.querySelector('i')); const b2 = g('g8').state.b; click(nope); await W(300);
     log(g('g8').state.b === b2, 'Cờ lật: ô không kẹp được quân nào thì không đặt được');
   } catch (e) { log(false, 'Cờ lật lỗi: ' + e.message); }
@@ -60,7 +62,7 @@ async function run() {
     await go('#game:g9'); log(qa('.pile span').length === 18, 'Bốc que: hiện đúng 18 que');
     click(q('[data-nim="2"]')); await W(400); log(g('g9').state.n === 16 && g('g9').turn === 'p2', 'Bốc que: bốc 2 còn 16, chuyển lượt');
     log(qa('[data-nim]').every(x => x.disabled), 'Bốc que: nút bị khoá khi chưa tới lượt');
-    Object.assign(g('g9'), { turn: 'p1', state: { n: 1, log: [] } }); await go('#cung-nhau'); await go('#game:g9');
+    Object.assign(g('g9'), { turn: 'p1', state: { n: 1, log: [] } }); await reload(); await go('#cung-nhau'); await go('#game:g9');
     log(q('[data-nim="2"]').disabled && q('[data-nim="3"]').disabled, 'Bốc que: còn 1 que thì chỉ bốc được 1');
     click(q('[data-nim="1"]')); await W(400); log(g('g9').status === 'done' && g('g9').winner === 'p2', 'Bốc que: bốc que cuối là thua');
   } catch (e) { log(false, 'Bốc que lỗi: ' + e.message); }
@@ -72,7 +74,7 @@ async function run() {
     const r = g('g10').state.r; log(JSON.stringify(r.p1.p) === '[0,1]', 'Oẳn tù tì: lưu nước ra của bạn');
     const sc = qa('.res b').map(x => x.textContent).join('-'); log(sc === '1-0', 'Oẳn tù tì: tỉ số 1–0 (búa thắng kéo, bao hoà bao) → ' + sc);
     click(q('[data-rps="2"]')); await W(500); log(/Chờ/.test(q('#gBody').textContent) && !q('[data-rps]'), 'Oẳn tù tì: ra trước thì chờ, không ra thêm được');
-    g('g10').state.r.p2.p = [2, 1, 1]; g('g10').state.r.p1.p = [0, 1, 2, 2]; g('g10').state.r.p2.p = [2, 1, 1, 1]; await go('#cung-nhau'); await go('#game:g10'); await W(500);
+    g('g10').state.r.p2.p = [2, 1, 1]; g('g10').state.r.p1.p = [0, 1, 2, 2]; g('g10').state.r.p2.p = [2, 1, 1, 1]; await reload(); await go('#cung-nhau'); await go('#game:g10'); await W(500);
     log(g('g10').status === 'done' && g('g10').winner === 'p1', 'Oẳn tù tì: thắng 3 lượt là thắng ván');
   } catch (e) { log(false, 'Oẳn tù tì lỗi: ' + e.message); }
   // 6. Lật hình
@@ -92,7 +94,7 @@ async function run() {
     log(qa('#cItems .csec').length === 4, 'Tủ đồ: chia 4 mục Mũ, Kính, Cổ, Tay');
     click(q('[data-cwear="tron"]')); await W(400); let w = Wn().__db.closet.find(x => x.slot === 'p1').wear;
     log(w.eyes === 'tron' && w.hat === 'noel', 'Tủ đồ: chạm món đã có là đeo luôn, mũ vẫn giữ');
-    Wn().__db.closet.find(x => x.slot === 'p1').owned.push('len'); await go('#cung-nhau'); await go('#tu-do'); await W(300);
+    Wn().__db.closet.find(x => x.slot === 'p1').owned.push('len'); await reload(); await go('#cung-nhau'); await go('#tu-do'); await W(300);
     click(q('[data-cwear="len"]')); await W(400); w = Wn().__db.closet.find(x => x.slot === 'p1').wear;
     log(w.hat === 'len' && w.eyes === 'tron', 'Tủ đồ: đội mũ khác thì mũ cũ được tháo ra (chỉ 1 mũ)');
     log(qa('.fig .wear i').length === 2, 'Tủ đồ: nhân vật mang đúng 2 món (' + qa('.fig .wear i').length + ')');
