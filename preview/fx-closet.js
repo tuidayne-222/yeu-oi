@@ -28,7 +28,7 @@ const ITEMS = [
 const item = id => ITEMS.find(i => i.id === id);
 // Vị trí đeo (% theo khung vuông của nhân vật) [x, y, tỉ lệ cỡ]
 const ANCHOR = {
-  snake: { hat: [37, 13, 1], eyes: [37, 31, .8], neck: [38, 52, .9], hand: [72, 64, 1] },
+  snake: { hat: [37, 10, 1], eyes: [37, 31, .8], neck: [38, 52, .9], hand: [72, 64, 1] },
   dragon: { hat: [42, 15, 1], eyes: [41, 38, .8], neck: [44, 56, .9], hand: [22, 60, 1] },
   def: { hat: [50, 18, 1], eyes: [50, 49, .85], neck: [50, 76, .9], hand: [82, 78, .9] }
 };
