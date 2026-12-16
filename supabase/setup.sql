@@ -469,7 +469,7 @@ create index if not exists wishes_couple_idx on public.wishes(couple_id);
 create table if not exists public.games(
   id uuid primary key default gen_random_uuid(),
   couple_id uuid not null references public.couples(id) on delete cascade,
-  kind text not null check (kind in ('caro','dots','ship','word','sudoku','numbers','cowboy')),
+  kind text not null,
   status text not null default 'play' check (status in ('play','done','cancel')),
   created_by text not null check (created_by in ('p1','p2')),
   turn text check (turn in ('p1','p2')),
@@ -480,6 +480,15 @@ create table if not exists public.games(
   updated_at bigint not null default (extract(epoch from now())*1000)::bigint
 );
 create index if not exists games_couple_idx on public.games(couple_id, updated_at desc);
+-- Danh sách trò chơi: thêm trò mới thì sửa ở đây rồi chạy lại cả file (bỏ ràng buộc cũ, tạo lại)
+do $$ declare c record;
+begin
+  for c in select conname from pg_constraint where conrelid = 'public.games'::regclass and contype = 'c' and pg_get_constraintdef(oid) like '%kind%' loop
+    execute format('alter table public.games drop constraint %I', c.conname);
+  end loop;
+end $$;
+alter table public.games add constraint games_kind_check check (kind in
+  ('caro','dots','ship','word','sudoku','numbers','cowboy','four','flip','nim','memo','rps'));
 
 create table if not exists public.game_msgs(
   id uuid primary key default gen_random_uuid(),

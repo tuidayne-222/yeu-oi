@@ -10,14 +10,14 @@ Thêm từ 16/12/2026:
 - **Khoảnh khắc**: chụp hoặc chọn ảnh, gửi kèm vài chữ, trả lời bằng ảnh, thả tim.
 - **Nhờ mua**: nhờ người kia mua đồ (ảnh, ghi chú, loại, cần gấp), đánh dấu đã mua.
 - **100 điều muốn làm cùng nhau**: danh sách chung, vòng tiến độ, mốc 10/20/…/100.
-- **Cùng nhau**: 7 trò chơi hai người (Caro, Nối chấm, Bắn tàu, Đoán chữ, Sudoku, Tìm số, Cao bồi), tỉ số, chat trong ván.
-- **Tủ đồ**: kiếm xu khi chơi và dùng app, đổi phụ kiện đeo cho nhân vật.
+- **Cùng nhau**: 12 trò chơi hai người (Caro, Nối chấm, Bắn tàu, Đoán chữ, Thả 4, Cờ lật, Bốc que, Sudoku, Tìm số, Cao bồi, Lật hình, Oẳn tù tì), tỉ số, chat trong ván. Trò "cùng lúc" rời ra vẫn chơi tiếp được.
+- **Tủ đồ**: kiếm xu khi chơi và dùng app, đổi phụ kiện đeo cho nhân vật. Chia 4 mục (Mũ, Kính, Cổ, Tay), mỗi mục mặc được 1 món.
 - **Chuông hoạt động** và thông báo đẩy cho từng việc trên.
 
 ## 1. Tạo Supabase (khoảng 5 phút, miễn phí)
 
 1. Vào https://supabase.com → **Start your project** → đăng nhập bằng GitHub → **New project** (đặt tên `yeu-oi`, chọn region **Singapore**, đặt mật khẩu DB tuỳ ý).
-2. **SQL Editor** → **New query** → dán toàn bộ file `supabase/setup.sql` → **Run**. Kết quả phải báo `Success`.
+2. **SQL Editor** → **New query** → dán toàn bộ file `supabase/setup.sql` → **Run**. Kết quả phải báo `Success`. Mỗi lần có thêm trò mới thì chạy lại file này (bản 16/12/2026 tối thêm 5 trò, chưa chạy lại thì tạo ván mới sẽ báo "Trò này chưa được bật trên máy chủ").
 3. **Authentication → Sign In / Providers** → bật **Allow anonymous sign-ins** → **Save**.
 4. **Project Settings → API** (hoặc *Data API*) → copy **Project URL** và khoá **anon public**.
 5. Mở `config.js`, dán 2 giá trị đó vào `url` và `anonKey`.
