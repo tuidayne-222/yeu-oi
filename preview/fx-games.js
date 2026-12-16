@@ -223,7 +223,9 @@ async function commit(state, { status = 'play', turn = null, winner = null } = {
     else Y.fail(error);
     renderGame(); return false;
   }
-  g.ver = data; renderGame(); renderHub(); badge();
+  g.ver = data;
+  const gi = games.findIndex(x => x.id === g.id); if (gi >= 0) games[gi] = g; else games.unshift(g);
+  renderGame(); renderHub(); badge();
   if (status === 'done') awardCoins();
   return true;
 }
@@ -463,7 +465,7 @@ $('gMsgForm').addEventListener('submit', e => { e.preventDefault(); sendMsg($('g
 async function openGame(id) {
   if (race && race.id !== id) { clearInterval(race.iv); clearTimeout(race.to); race = null; }
   cur = games.find(g => g.id === id) || null; msgs = []; sel = -1; renderMsgs();
-  if (!cur && id) cur = await loadOne(id);
+  if (!cur && id) { const one = await loadOne(id); cur = games.find(g => g.id === id) || one; }
   renderGame(); loadMsgs();
   if (cur && cur.status === 'play' && isRace(cur)) settle(cur).then(() => renderGame());
 }
