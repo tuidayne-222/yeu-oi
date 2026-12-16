@@ -151,8 +151,8 @@ body:not([data-screen=app]) .nav,body:not([data-screen=app]) .hb .ib,body:not([d
 .offl{max-width:560px;margin:10px auto 0;padding:0 16px}.offl div{background:var(--ink);color:#fff;border-radius:18px;padding:10px 14px;font-size:14px}
 .dot{width:9px;height:9px;border-radius:50%;background:#ccc}.dot.on{background:#5cc98a;box-shadow:0 0 0 4px #5cc98a33}
 .nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--white);border-top:1px solid var(--p4);padding:6px 6px calc(6px + env(safe-area-inset-bottom));display:flex;justify-content:center}
-.nav .in{display:grid;grid-template-columns:repeat(5,1fr);width:100%;max-width:560px}
-.nav a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;font-size:11.5px;white-space:nowrap;font-weight:600;color:var(--soft);text-decoration:none;border-radius:16px}
+.nav .in{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;width:100%;max-width:560px}
+.nav a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;font-size:clamp(10.5px,2.9vw,12px);letter-spacing:-.01em;white-space:nowrap;overflow:hidden;font-weight:600;color:var(--soft);text-decoration:none;border-radius:16px}
 .nav a svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .nav a.on{color:var(--deeper);background:var(--p3)}
 </style>
@@ -469,7 +469,9 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 </div>
 <div class="toast" id="toast" role="status"></div>
 
-<script src="mock-supabase.js"></script>
+<script>(()=>{const box=()=>{let d=document.getElementById('__err');if(!d){d=document.createElement('pre');d.id='__err';d.style.cssText='position:fixed;left:0;right:0;top:0;z-index:99999;margin:0;background:#b00020;color:#fff;font:11px monospace;white-space:pre-wrap;max-height:40vh;overflow:auto';document.body.appendChild(d)}return d};
+const add=t=>{try{box().textContent+=t+'\n'}catch(e){}};addEventListener('error',e=>add('ERR '+e.message+' @'+(e.filename||'').split('/').pop()+':'+e.lineno));
+addEventListener('unhandledrejection',e=>add('REJ '+(e.reason&&e.reason.stack||e.reason)));const ce=console.error;console.error=(...a)=>{add('CE '+a.map(x=>x&&x.stack||x).join(' '));ce(...a)}})()</script><script src="mock-supabase.js"></script>
 <script>window.YEU_CONFIG={url:'https://x.supabase.co',anonKey:'k'.repeat(40)}</script>
 <script src="fx-home.js"></script>
 <script src="fx-lists.js"></script>
