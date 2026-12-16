@@ -1,0 +1,159 @@
+/* Yêu ơi – Tủ đồ: xu (kiếm khi chơi game, gửi khoảnh khắc…), đổi phụ kiện cho nhân vật. Nạp TRƯỚC app.js.
+   Phụ kiện là hình SVG tự vẽ. Vị trí đeo tính theo % khung nhân vật (ANCHOR). */
+(() => {
+'use strict';
+const Y = (window.YO = window.YO || { mods: [] });
+const $ = id => document.getElementById(id);
+const START = 50;
+let rows = {}, view = 'me', cat = 'hat', trying = null;
+
+const SLOTS = [['hat', 'Mũ'], ['eyes', 'Kính'], ['neck', 'Cổ'], ['hand', 'Tay']];
+const S = (b, vb = '0 0 100 100') => `<svg viewBox="${vb}" aria-hidden="true">${b}</svg>`;
+const ITEMS = [
+  { id: 'noel', slot: 'hat', name: 'Mũ Noel', price: 40, w: 46, svg: S('<path d="M14 74 C24 40 46 14 74 18 c10 2 14 12 10 22 L78 74z" fill="#e2414f"/><path d="M74 18c10 2 14 12 10 22" fill="none" stroke="#b72c3a" stroke-width="3"/><circle cx="84" cy="44" r="10" fill="#fff"/><rect x="8" y="68" width="78" height="18" rx="9" fill="#fff"/>') },
+  { id: 'len', slot: 'hat', name: 'Mũ len', price: 30, w: 44, svg: S('<path d="M12 72a38 40 0 0 1 76 0z" fill="#7cc5c9"/><path d="M28 40q22-14 44 0M20 56q30-16 60 0" fill="none" stroke="#5aa9ae" stroke-width="5"/><circle cx="50" cy="24" r="11" fill="#ffd86b"/><rect x="8" y="66" width="84" height="18" rx="9" fill="#5aa9ae"/><path d="M18 70v10M30 70v10M42 70v10M54 70v10M66 70v10M78 70v10" stroke="#7cc5c9" stroke-width="4"/>') },
+  { id: 'no', slot: 'hat', name: 'Nơ hồng', price: 20, w: 38, svg: S('<path d="M50 50 L12 26 Q4 50 12 74z" fill="#f48aa6"/><path d="M50 50 L88 26 Q96 50 88 74z" fill="#f48aa6"/><path d="M50 50 L20 34 Q16 50 20 66zM50 50 L80 34 Q84 50 80 66z" fill="#f9b4c6"/><rect x="40" y="38" width="20" height="24" rx="8" fill="#e0607f"/>') },
+  { id: 'kep', slot: 'hat', name: 'Mũ lưỡi trai', price: 50, w: 48, svg: S('<path d="M16 66a34 34 0 0 1 68 0z" fill="#f2a541"/><path d="M50 32v34M34 38q-6 14-6 28M66 38q6 14 6 28" stroke="#d98a24" stroke-width="3" fill="none"/><path d="M52 64 h44 q4 0 2 6 q-2 6-10 6 H50z" fill="#d98a24"/><circle cx="50" cy="32" r="5" fill="#d98a24"/>') },
+  { id: 'vuong', slot: 'hat', name: 'Mũ tốt nghiệp', price: 80, w: 50, svg: S('<path d="M50 20 L96 40 L50 60 L4 40z" fill="#3b3550"/><path d="M24 50v18q26 14 52 0V50L50 60z" fill="#4b4466"/><path d="M50 40 L84 50 v20" stroke="#ffd86b" stroke-width="3" fill="none"/><circle cx="84" cy="74" r="5" fill="#ffd86b"/>') },
+  { id: 'tron', slot: 'eyes', name: 'Kính tròn', price: 30, w: 44, svg: S('<circle cx="28" cy="50" r="17" fill="#ffffff55" stroke="#5a2e38" stroke-width="6"/><circle cx="72" cy="50" r="17" fill="#ffffff55" stroke="#5a2e38" stroke-width="6"/><path d="M45 48q5-5 10 0M11 46 L2 42M89 46 L98 42" stroke="#5a2e38" stroke-width="5" fill="none" stroke-linecap="round"/>') },
+  { id: 'tim', slot: 'eyes', name: 'Kính trái tim', price: 40, w: 46, svg: S('<path d="M28 68s-20-12-20-26c0-8 6-13 12-13 4 0 7 2 8 5 1-3 4-5 8-5 6 0 12 5 12 13 0 14-20 26-20 26z" fill="#ff5f8a" stroke="#c0335c" stroke-width="3"/><path d="M72 68s-20-12-20-26c0-8 6-13 12-13 4 0 7 2 8 5 1-3 4-5 8-5 6 0 12 5 12 13 0 14-20 26-20 26z" fill="#ff5f8a" stroke="#c0335c" stroke-width="3"/><path d="M46 44q4-4 8 0" stroke="#c0335c" stroke-width="4" fill="none"/><path d="M18 40q4-5 9-5M62 40q4-5 9-5" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>') },
+  { id: 'ram', slot: 'eyes', name: 'Kính râm', price: 50, w: 48, svg: S('<path d="M6 40h40l-3 18q-2 10-17 10Q10 68 8 56zM54 40h40l-2 16q-2 12-18 12-15 0-17-10z" fill="#2b2633"/><path d="M46 44h8" stroke="#2b2633" stroke-width="5"/><path d="M14 46l10 0M62 46l10 0" stroke="#ffffff88" stroke-width="4" stroke-linecap="round"/>') },
+  { id: 'khan', slot: 'neck', name: 'Khăn quàng', price: 40, w: 52, svg: S('<path d="M8 36q42 22 84 0v16q-42 22-84 0z" fill="#e2414f"/><path d="M60 50 L72 92 H54 L50 56z" fill="#c9323f"/><path d="M14 44v10M26 48v10M38 51v10M62 51v10M74 48v10M86 44v10" stroke="#fff" stroke-width="3" opacity=".6"/><path d="M56 80h14M57 86h14" stroke="#fff" stroke-width="3" opacity=".6"/>') },
+  { id: 'noco', slot: 'neck', name: 'Nơ cổ', price: 25, w: 34, svg: S('<path d="M50 50 L12 30 V70z" fill="#5a7bd8"/><path d="M50 50 L88 30 V70z" fill="#5a7bd8"/><circle cx="50" cy="50" r="10" fill="#3d5cb5"/><circle cx="26" cy="46" r="3" fill="#fff"/><circle cx="74" cy="56" r="3" fill="#fff"/><circle cx="24" cy="60" r="3" fill="#fff"/><circle cx="76" cy="42" r="3" fill="#fff"/>') },
+  { id: 'chuong', slot: 'neck', name: 'Vòng chuông', price: 30, w: 46, svg: S('<path d="M8 30q42 24 84 0" stroke="#e2414f" stroke-width="10" fill="none" stroke-linecap="round"/><circle cx="50" cy="58" r="15" fill="#ffd34d" stroke="#d9a520" stroke-width="3"/><path d="M38 56h24" stroke="#d9a520" stroke-width="3"/><circle cx="50" cy="66" r="3" fill="#8a6200"/>') },
+  { id: 'bong', slot: 'hand', name: 'Bóng bay', price: 30, w: 34, svg: S('<path d="M50 6c-16 0-26 12-26 26 0 18 18 30 26 34 8-4 26-16 26-34C76 18 66 6 50 6z" fill="#ff7896"/><path d="M38 20q-6 6-6 14" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".7"/><path d="M46 66h8l-4 6z" fill="#e05676"/><path d="M50 72q-8 10 0 18t0 10" stroke="#9a6b74" stroke-width="2" fill="none"/>') },
+  { id: 'hoa', slot: 'hand', name: 'Bó hoa', price: 50, w: 38, svg: S('<path d="M34 52 L50 96 L66 52z" fill="#a8d5a2"/><path d="M42 52 L50 96 L58 52" fill="#8cc485"/><circle cx="36" cy="38" r="12" fill="#ff8fab"/><circle cx="64" cy="38" r="12" fill="#ffb3c6"/><circle cx="50" cy="26" r="13" fill="#ff6f91"/><circle cx="50" cy="44" r="11" fill="#ffd1dc"/><circle cx="36" cy="38" r="4" fill="#ffd86b"/><circle cx="64" cy="38" r="4" fill="#ffd86b"/><circle cx="50" cy="26" r="4" fill="#ffd86b"/>') },
+  { id: 'tra', slot: 'hand', name: 'Trà sữa', price: 35, w: 30, svg: S('<path d="M24 30h52l-7 62H31z" fill="#f3e3cf" stroke="#c9a27a" stroke-width="3"/><path d="M27 54h46l-4 38H31z" fill="#c69468"/><circle cx="38" cy="82" r="4" fill="#5a3a2a"/><circle cx="50" cy="86" r="4" fill="#5a3a2a"/><circle cx="62" cy="81" r="4" fill="#5a3a2a"/><rect x="20" y="24" width="60" height="9" rx="4" fill="#f48aa6"/><path d="M56 26 L66 2" stroke="#f48aa6" stroke-width="6" stroke-linecap="round"/>') }
+];
+const item = id => ITEMS.find(i => i.id === id);
+// Vị trí đeo (% theo khung vuông của nhân vật) [x, y, tỉ lệ cỡ]
+const ANCHOR = {
+  snake: { hat: [37, 13, 1], eyes: [37, 31, .8], neck: [38, 52, .9], hand: [72, 64, 1] },
+  dragon: { hat: [42, 15, 1], eyes: [41, 38, .8], neck: [44, 56, .9], hand: [22, 60, 1] },
+  def: { hat: [50, 18, 1], eyes: [50, 49, .85], neck: [50, 76, .9], hand: [82, 78, .9] }
+};
+// Trên vòng tròn ảnh đại diện ở trang chủ: mũ trên đỉnh, cổ ở dưới, tay ở góc. Kính không đeo lên ảnh thật.
+const HERO = { hat: [50, 2, .8, -8], neck: [50, 98, .7, 0], hand: [6, 86, .6, -10] };
+
+document.head.insertAdjacentHTML('beforeend', `<style>
+.wear{position:absolute;inset:0;pointer-events:none;z-index:2}
+.wear i{position:absolute;display:block;transform:translate(-50%,-50%) rotate(var(--r,0deg));filter:drop-shadow(0 2px 2px #5a2e3826)}
+.wear i svg{display:block;width:100%;height:auto}
+.closet{position:relative;background:radial-gradient(circle at 50% 70%,#fff 0 40%,#f9e1e1 75%);border-radius:28px;padding:16px;box-shadow:0 6px 20px #e07a8b1f;margin-bottom:14px;text-align:center}
+.coin{display:inline-flex;align-items:center;gap:6px;background:#fff4cf;color:#8a6200;font-weight:800;border-radius:99px;padding:4px 12px 4px 6px;font-size:15px;box-shadow:0 2px 0 #f0d98a}
+.coin svg{width:22px;height:22px}.closet .coin{position:absolute;top:14px;right:14px}
+.fig{position:relative;width:min(62vw,240px);aspect-ratio:1;margin:18px auto 6px}
+.fig>img,.fig>svg{width:100%;height:100%;object-fit:contain;display:block}
+.closet h3{margin:6px 0 2px;color:var(--deeper)}
+.tacts{display:flex;gap:10px;justify-content:center;margin-top:10px;flex-wrap:wrap;min-height:44px}
+.citems{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.citem{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 6px 8px;border-radius:20px;background:var(--white);color:var(--ink);box-shadow:0 3px 0 var(--p3);border:2.5px solid transparent;min-height:0;font-weight:600;font-size:13px;line-height:1.25}
+.citem:active{box-shadow:0 1px 0 var(--p3)}.citem.on{border-color:var(--deep)}
+.citem .ci{width:56px;height:56px;display:grid;place-items:center}.citem .ci svg{width:100%;height:auto;max-height:56px}
+.citem .pr{font-size:12px;font-weight:700;color:#8a6200}.citem .pr.own{color:var(--soft)}.citem .pr.worn{color:var(--deeper)}
+.howcoin{font-size:14px;color:var(--soft);margin:14px 4px 0;line-height:1.6}
+</style>`);
+const COIN = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#ffd34d" stroke="#d9a520" stroke-width="2"/><path d="M12 7v10M9.5 9.5h4a1.5 1.5 0 0 1 0 3h-3a1.5 1.5 0 0 0 0 3h4" stroke="#a87a00" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>';
+
+document.querySelector('main').insertAdjacentHTML('beforeend', `
+<section class="page" id="p-tu-do"><a class="backl" href="#cung-nhau"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Cùng nhau</a>
+  <h2>Tủ đồ</h2>
+  <div class="seg" id="cWho"></div>
+  <div class="closet" id="cFig"></div>
+  <div id="cShop"><div class="seg" id="cCats"></div><div class="citems" id="cItems"></div>
+  <p class="howcoin">Kiếm xu: thắng một ván +10, chơi xong một ván +5, gửi khoảnh khắc +3, làm xong một điều muốn làm +5, chạm "Nhớ quá" +1 mỗi ngày.</p></div>
+</section>`);
+
+const rowOf = s => rows[s] || { coins: START, owned: [], wear: {} };
+const wearOf = s => { const w = rowOf(s).wear || {}; const o = {}; SLOTS.forEach(([k]) => { if (item(w[k]) && item(w[k]).slot === k) o[k] = w[k]; }); return o; };
+function layer(w, s, ctx) {
+  const p = Y.pet(s), A = ctx === 'hero' ? HERO : (ANCHOR[p] || ANCHOR.def);
+  const out = Object.entries(w).map(([k, id]) => {
+    const it = item(id), a = A[k]; if (!it || !a) return '';
+    return `<i style="left:${a[0]}%;top:${a[1]}%;width:${(it.w * a[2]).toFixed(1)}%;--r:${a[3] || 0}deg">${it.svg}</i>`;
+  }).join('');
+  return out ? `<span class="wear">${out}</span>` : '';
+}
+Y.wearHtml = (s, ctx) => { const w = wearOf(s); if (ctx === 'hero') delete w.eyes; return layer(w, s, ctx); };
+
+async function loadCloset() {
+  if (!Y.couple) return;
+  const { data, error } = await Y.sb.from('closet').select('slot,coins,owned,wear').eq('couple_id', Y.couple.id);
+  if (error || !data) return;
+  rows = {}; data.forEach(r => { rows[r.slot] = { coins: +r.coins || 0, owned: Array.isArray(r.owned) ? r.owned : [], wear: r.wear && typeof r.wear === 'object' ? r.wear : {} }; });
+  render(); if (Y.renderHero && Y.couple) Y.renderHero();
+}
+async function save(patch) {
+  const me = Y.me, had = !!rows[me], cur = rowOf(me), next = { ...cur, ...patch };
+  rows[me] = next; render();
+  const body = { coins: next.coins, owned: next.owned, wear: next.wear };
+  const q = had ? Y.sb.from('closet').update(body).eq('couple_id', Y.couple.id).eq('slot', me)
+    : Y.sb.from('closet').insert({ couple_id: Y.couple.id, slot: me, ...body });
+  const { error } = await q;
+  if (error) { if (had) rows[me] = cur; else delete rows[me]; render(); Y.fail(error); return false; }
+  return true;
+}
+// Cộng xu một lần cho mỗi "tag" (vd. game:<id>:win). Ghi nhớ trong wear._g.
+let chain = Promise.resolve();
+Y.earn = (n, tag) => (chain = chain.then(async () => {
+  if (!Y.couple || !Y.me) return;
+  const cur = rowOf(Y.me), g = Array.isArray((cur.wear || {})._g) ? cur.wear._g : [];
+  if (tag && g.includes(tag)) return;
+  const ok = await save({ coins: Math.min(99999, cur.coins + n), wear: { ...(cur.wear || {}), _g: tag ? [...g, tag].slice(-300) : g } });
+  if (ok) Y.toast('+' + n + ' xu');
+}).catch(() => {}));
+Y.coins = () => rowOf(Y.me).coins;
+
+function render() {
+  if (!$('cFig') || !Y.couple || !Y.me) return;
+  const s = view === 'me' ? Y.me : Y.other, own = s === Y.me, r = rowOf(s), w = wearOf(s);
+  if (own && trying) w[item(trying).slot] = trying;
+  $('cWho').innerHTML = `<button type="button" data-cwho="me" class="${view === 'me' ? 'on' : ''}">Của bạn</button><button type="button" data-cwho="other" class="${view !== 'me' ? 'on' : ''}">Của ${Y.esc(Y.nameOf(Y.other))}</button>`;
+  let acts = '';
+  if (own && trying) {
+    const it = item(trying), has = r.owned.includes(it.id), worn = (r.wear || {})[it.slot] === it.id;
+    acts = `<button type="button" class="soft" data-ctry="">Bỏ thử</button>` + (has ? (worn ? `<button type="button" data-cwear="">Tháo ${Y.esc(it.name.toLowerCase())}</button>` : `<button type="button" data-cwear="${it.id}">Đeo ngay</button>`)
+      : r.coins >= it.price ? `<button type="button" data-cbuy="${it.id}">Đổi ${it.price} xu</button>` : `<button type="button" disabled>Thiếu ${it.price - r.coins} xu</button>`);
+  } else if (own) acts = `<span class="meta" style="align-self:center">Chọn món bên dưới để mặc thử</span>`;
+  $('cFig').innerHTML = `<span class="coin">${COIN}${r.coins}</span><div class="fig">${Y.art(Y.pet(s))}${layer(w, s, 'fig')}</div>
+    <h3>${Y.esc(own ? 'Nhân vật của bạn' : 'Nhân vật của ' + Y.nameOf(s))}</h3>${trying && own ? `<div class="meta">Đang thử: ${Y.esc(item(trying).name)}</div>` : ''}<div class="tacts">${acts}</div>`;
+  $('cShop').hidden = !own;
+  if (!own) return;
+  $('cCats').innerHTML = SLOTS.map(([k, l]) => `<button type="button" data-ccat="${k}" class="${k === cat ? 'on' : ''}">${l}</button>`).join('');
+  $('cItems').innerHTML = ITEMS.filter(i => i.slot === cat).map(i => {
+    const has = r.owned.includes(i.id), worn = (r.wear || {})[i.slot] === i.id;
+    return `<button type="button" class="citem${trying === i.id ? ' on' : ''}" data-ctry="${i.id}"><span class="ci">${i.svg}</span>${Y.esc(i.name)}<span class="pr${worn ? ' worn' : has ? ' own' : ''}">${worn ? 'Đang đeo' : has ? 'Đã có' : i.price + ' xu'}</span></button>`;
+  }).join('');
+}
+
+document.addEventListener('click', async e => {
+  const t = e.target.closest('[data-cwho],[data-ccat],[data-ctry],[data-cbuy],[data-cwear]'); if (!t || !Y.couple) return;
+  const d = t.dataset;
+  if (d.cwho) { view = d.cwho; trying = null; render(); return; }
+  if (d.ccat) { cat = d.ccat; render(); return; }
+  if ('ctry' in d) { trying = d.ctry && trying !== d.ctry ? d.ctry : null; render(); return; }
+  if (d.cbuy) {
+    const it = item(d.cbuy), r = rowOf(Y.me); if (!it || r.owned.includes(it.id) || r.coins < it.price) return;
+    t.disabled = true;
+    const ok = await save({ coins: r.coins - it.price, owned: [...r.owned, it.id].slice(-100), wear: { ...(r.wear || {}), [it.slot]: it.id } });
+    if (ok) { trying = null; render(); Y.renderHero(); Y.toast('Đã đổi ' + it.name + ' và đeo luôn'); }
+    return;
+  }
+  if ('cwear' in d) {
+    const r = rowOf(Y.me), it = item(d.cwear || trying); if (!it) return;
+    const w = { ...(r.wear || {}) }; if (d.cwear) w[it.slot] = it.id; else delete w[it.slot];
+    if (await save({ wear: w })) { trying = null; render(); Y.renderHero(); Y.toast(d.cwear ? 'Đã đeo ' + it.name : 'Đã tháo ' + it.name); }
+  }
+});
+
+Y.mods.push({
+  pages: ['tu-do'],
+  parent: { 'tu-do': 'cung-nhau' },
+  tables: { closet: () => loadCloset() },
+  load: () => loadCloset(),
+  render: () => render(),
+  route: p => { if (p !== 'tu-do') trying = null; else render(); },
+  reset: () => { rows = {}; trying = null; view = 'me'; }
+});
+Y.ITEMS = ITEMS;
+})();
