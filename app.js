@@ -13,7 +13,9 @@ const okPath = p => /^[0-9a-f-]{36}\/[A-Za-z0-9_.-]{1,80}$/.test(String(p || '')
 const DAY = 864e5;
 const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }, del: k => { try { localStorage.removeItem(k); } catch (e) {} } };
 
-const MOODS = [['yeu','Đang yêu'],['nho','Đang nhớ'],['doi','Đang đói'],['om','Muốn ôm'],['hon','Muốn hôn'],['vui','Vui vẻ'],['ngu','Buồn ngủ'],['gian','Đang dỗi'],['buon','Hơi buồn'],['ban','Bận rộn'],['benh','Không khỏe'],['hype','Phấn khích']];
+const MOODS = [['tuyet','Tuyệt vời'],['vui','Vui vẻ'],['binh','Bình yên'],['yeu','Đang yêu'],['nho','Đang nhớ'],['om','Muốn ôm'],['hon','Muốn hôn'],['hype','Phấn khích'],['met','Mệt'],['ngu','Buồn ngủ'],['doi','Đang đói'],['ban','Bận rộn'],['buon','Hơi buồn'],['lo','Lo lắng'],['buc','Bực bội'],['gian','Đang dỗi'],['benh','Không khỏe']];
+// màu thẻ lớn khi chọn tâm trạng (nền, chữ)
+const MOOD_COL = { tuyet:['#ffe9a8','#8a5a00'], vui:['#ffd9c2','#9a4a1f'], binh:['#d6f0dc','#2f6b45'], yeu:['#f9c6d2','#a8344f'], nho:['#dfe3ff','#3d4a99'], om:['#fbd3e6','#9c2f68'], hon:['#ffc9d6','#a32d4f'], hype:['#fff0b3','#8a6200'], met:['#e6dcff','#5b3f9e'], ngu:['#e4e8f5','#4a5577'], doi:['#ffe3c4','#8f4d12'], ban:['#e3eef7','#2f5877'], buon:['#d9e8f7','#2f5577'], lo:['#d4f2ec','#22695c'], buc:['#ffcfb8','#a33a12'], gian:['#f7d0d8','#9c2f45'], benh:['#e2efe0','#47663f'], khac:['#f9e1e1','#c95468'] };
 const moodLabel = t => String(t || '').replace(/^[^\p{L}\p{N}]+/u, '').trim();
 const moodKey = t => { const l = moodLabel(t).toLowerCase(); const m = MOODS.find(([, x]) => l === x.toLowerCase()); return m ? m[0] : 'khac'; };
 const moodHtml = t => `<svg class="mi" viewBox="0 0 24 24"><use href="#md-${moodKey(t)}"/></svg>${esc(moodLabel(t))}`;
@@ -40,6 +42,18 @@ function errText(e) {
   return m.length < 120 && m ? m : 'Có lỗi, thử lại nhé';
 }
 const fail = e => { console.error(e); toast(errText(e)); };
+// "3 giờ trước"
+function ago(at) {
+  const d = Math.max(0, Date.now() - (+at || 0)) / 1000;
+  if (d < 45) return 'vừa xong'; if (d < 3600) return Math.round(d / 60) + ' phút trước';
+  if (d < 86400) return Math.round(d / 3600) + ' giờ trước'; if (d < 86400 * 30) return Math.round(d / 86400) + ' ngày trước';
+  const t = new Date(+at); return pad(t.getDate()) + '/' + pad(t.getMonth() + 1) + '/' + t.getFullYear();
+}
+// Các tính năng thêm (fx-*.js) đăng ký vào YO.mods trước khi app.js chạy
+const YO = window.YO = window.YO || { mods: [] };
+const MODS = () => YO.mods || [];
+let fxReady = null; // null: chưa biết, false: Supabase chưa có bảng mới (setup.sql), true: dùng được
+const runMods = (k, ...a) => MODS().forEach(m => { try { if (m[k]) m[k](...a); } catch (e) { console.error(e); } });
 
 /* ---------- names / pets ---------- */
 const heroOrder = () => me ? [me === 'p1' ? 'p2' : 'p1', me] : SLOTS;
@@ -56,7 +70,18 @@ const imgUrl = p => okPath(p) ? sb.storage.from('photos').getPublicUrl(p).data.p
 const avHtml = (s, mini = false) => { const u = imgUrl(prof[s]?.avatar); return u ? `<img src="${esc(u)}" alt="${esc(nameOf(s))}">` + (mini ? '' : petSvg(s, 'pet')) : petSvg(s, 'mas'); };
 
 /* ---------- screens / routing ---------- */
-const PAGES = ['dem-ngay', 'ky-niem', 'loi-nhan', 'vong-quay', 'ca-nhan'];
+const PAGES = ['dem-ngay', 'ky-niem', 'loi-nhan', 'vong-quay', 'ca-nhan', ...MODS().flatMap(m => m.pages || [])];
+const TAB_OF = Object.assign({ 'vong-quay': 'cung-nhau' }, ...MODS().map(m => m.parent || {}));
+// Thông báo nhẹ trên các trang của tính năng thêm khi Supabase chưa có bảng mới
+MODS().flatMap(m => m.pages || []).forEach(x => {
+  const el = $('p-' + x); if (!el) return;
+  el.classList.add('fxpage');
+  const box = '<div class="card fxwait"><h3>Sắp có rồi nè</h3><p>Phần này đang được chuẩn bị, mở lại app sau một lúc là dùng được.</p></div>';
+  const b = el.querySelector(':scope > .backl, :scope > h2');
+  if (b) b.insertAdjacentHTML('afterend', box); else el.insertAdjacentHTML('afterbegin', box);
+});
+const hashPage = () => { const h = location.hash.slice(1).split(':')[0]; return PAGES.includes(h) ? h : 'dem-ngay'; };
+const hashArg = () => location.hash.slice(1).split(':').slice(1).join(':');
 function screen(name) {
   document.body.dataset.screen = name;
   ['p-setup', 'p-join', 'p-load'].forEach(id => $(id).classList.toggle('on', id === 'p-' + name));
@@ -64,11 +89,12 @@ function screen(name) {
 }
 function route() {
   if (document.body.dataset.screen !== 'app') return;
-  const h = location.hash.slice(1), p = PAGES.includes(h) ? h : 'dem-ngay';
+  const p = hashPage(), tab = TAB_OF[p] || p;
   PAGES.forEach(x => $('p-' + x).classList.toggle('on', x === p));
-  document.querySelectorAll('#tabs a').forEach(a => a.classList.toggle('on', a.dataset.p === p));
+  document.querySelectorAll('#tabs a').forEach(a => a.classList.toggle('on', a.dataset.p === tab));
   $('meBtn').classList.toggle('on', p === 'ca-nhan');
   if (p === 'vong-quay') drawWheel();
+  if (fxReady !== false) runMods('route', p, hashArg());
 }
 addEventListener('hashchange', () => { route(); scrollTo(0, 0); });
 
@@ -96,7 +122,7 @@ function tick() {
   $('clock').innerHTML = [[y,'năm'],[mo,'tháng'],[d,'ngày'],[now.getHours(),'giờ'],[now.getMinutes(),'phút'],[now.getSeconds(),'giây']].map(([v, l]) => `<div><b>${pad(v)}</b><i>${l}</i></div>`).join('');
 }
 function renderHero() {
-  heroOrder().forEach((s, i) => { $('av' + (i + 1)).innerHTML = avHtml(s); $('n' + (i + 1)).textContent = nameOf(s); });
+  heroOrder().forEach((s, i) => { $('av' + (i + 1)).innerHTML = avHtml(s) + (YO.wearHtml ? YO.wearHtml(s, 'hero') : ''); $('n' + (i + 1)).textContent = nameOf(s); });
   fitHero();
   $('sinceBtn').textContent = okDate(couple?.start_date) ? 'Yêu nhau từ ' + fmt(couple.start_date) : 'Bấm để đặt ngày bắt đầu yêu';
   const bg = imgUrl(couple?.bg);
@@ -156,23 +182,59 @@ function renderMood() {
   const t = todayStr();
   heroOrder().forEach((s, i) => { const m = moodOf(s, t), el = $('m' + (i + 1)); el.innerHTML = m ? moodHtml(m.mood) : ''; el.style.visibility = m ? '' : 'hidden'; });
   fitHero();
-  $('moodNow').innerHTML = heroOrder().map(s => { const m = moodOf(s, t); return `<div class="mbox">${petSvg(s)}<div><span>${esc(nameOf(s))}${s === me ? ' (bạn)' : ''}</span><b>${m ? moodHtml(m.mood) : 'Chưa đặt'}</b></div></div>`; }).join('');
+  $('moodNow').innerHTML = heroOrder().map(s => { const m = moodOf(s, t), c = MOOD_COL[m ? moodKey(m.mood) : 'khac']; return `<div class="mbox"${m ? ` style="background:${c[0]}"` : ''}>${petSvg(s)}<div><span>${esc(nameOf(s))}${s === me ? ' (bạn)' : ''}</span><b${m ? ` style="color:${c[1]}"` : ''}>${m ? moodHtml(m.mood) : 'Chưa đặt'}</b>${m ? `<small class="meta">${esc(ago(m.at))}</small>` : ''}</div></div>`; }).join('');
   const cur = me && moodOf(me, t);
   $('moodAsk').textContent = 'Hôm nay ' + nameOf(me) + ' thế nào?';
-  $('moodChips').innerHTML = MOODS.map(([k, l]) => `<button type="button" class="chip${cur && moodLabel(cur.mood) === l ? ' on' : ''}" data-mood="${esc(l)}"><svg class="mi" viewBox="0 0 24 24"><use href="#md-${k}"/></svg>${esc(l)}</button>`).join('');
+  $('moodSent').innerHTML = cur ? `<span class="sent"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Đã gửi cho ${esc(nameOf(me === 'p1' ? 'p2' : 'p1'))}</span>` : '';
+  $('moodOpen').textContent = cur ? 'Đổi tâm trạng' : 'Chọn tâm trạng';
+  if ($('moodDlg').open) renderMoodSheet();
   const dates = []; for (let i = 1; i <= 6; i++) { const d = new Date(); d.setDate(d.getDate() - i); dates.push(ds(d)); }
   const rows = dates.filter(d => SLOTS.some(s => moodOf(s, d)));
   $('moodHist').innerHTML = rows.length ? `<tr><th>Mấy ngày qua</th><th>${esc(nameOf('p1'))}</th><th>${esc(nameOf('p2'))}</th></tr>` + rows.map(d => `<tr><td class="meta">${esc(fmt(d).slice(0, 5))}</td>${SLOTS.map(s => { const m = moodOf(s, d); return `<td>${m ? '<span style="display:inline-flex;align-items:center;gap:4px">' + moodHtml(m.mood).replace('class="mi"', 'class="mi" style="width:18px;height:18px"') + '</span>' : '—'}</td>`; }).join('')}</tr>`).join('') : '';
 }
 async function saveMood(v) {
-  v = String(v).trim().slice(0, 40); if (!v) return; const date = todayStr();
+  v = String(v).trim().slice(0, 40); if (!v) return false; const date = todayStr();
   const row = { couple_id: couple.id, slot: me, date, mood: v, at: Date.now() };
   moods = [row, ...moods.filter(m => !(m.slot === me && m.date === date))]; renderMood(); renderHeroMood();
   const { error } = await sb.from('moods').upsert(row, { onConflict: 'couple_id,slot,date' });
-  if (error) { fail(error); loadMoods(); } else toast('Đã đặt tâm trạng');
+  if (error) { fail(error); loadMoods(); return false; }
+  logAct('mood', v);
+  toast('Đã gửi cho ' + nameOf(me === 'p1' ? 'p2' : 'p1'));
+  return true;
 }
 function renderHeroMood() { renderMood(); }
-$('moodForm').addEventListener('submit', e => { e.preventDefault(); saveMood($('moodTxt').value); $('moodTxt').value = ''; });
+// Sheet "Hôm nay thế nào?": thẻ màu lớn xem trước, chọn rồi gửi cho người kia
+let moodPick = null;
+const dayLabel = () => { const d = new Date(); return ['Chủ nhật','Thứ hai','Thứ ba','Thứ tư','Thứ năm','Thứ sáu','Thứ bảy'][d.getDay()] + ', ' + d.getDate() + ' tháng ' + (d.getMonth() + 1); };
+function renderMoodSheet() {
+  const v = moodPick || (moodOf(me, todayStr()) || {}).mood || MOODS[0][1], k = moodKey(v), c = MOOD_COL[k];
+  $('moodBig').style.background = c[0]; $('moodBig').style.color = c[1];
+  $('moodBig').innerHTML = `<svg viewBox="0 0 24 24"><use href="#md-${k}"/></svg><div><small>${esc(dayLabel())}</small><b>${esc(moodLabel(v))}</b></div>`;
+  $('moodChips').innerHTML = MOODS.map(([mk, l]) => `<button type="button" class="chip${moodLabel(v) === l ? ' on' : ''}" data-mood="${esc(l)}"><svg class="mi" viewBox="0 0 24 24"><use href="#md-${mk}"/></svg>${esc(l)}</button>`).join('');
+  $('moodGo').textContent = 'Gửi cho ' + nameOf(me === 'p1' ? 'p2' : 'p1');
+}
+function openMood() { moodPick = null; $('moodTxt').value = ''; renderMoodSheet(); try { $('moodDlg').showModal(); } catch (x) { $('moodDlg').setAttribute('open', ''); } }
+$('moodOpen').addEventListener('click', openMood);
+$('moodX').addEventListener('click', () => $('moodDlg').close());
+$('moodTxt').addEventListener('input', () => { const v = $('moodTxt').value.trim(); if (v) { moodPick = v; renderMoodSheet(); } });
+$('moodForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const v = moodPick || (moodOf(me, todayStr()) || {}).mood || MOODS[0][1];
+  $('moodGo').disabled = true; const ok = await saveMood(v); $('moodGo').disabled = false;
+  if (ok) $('moodDlg').close();
+});
+
+/* ---------- hoạt động (nhớ, tâm trạng, khoảnh khắc…): ghi + báo cho người kia ---------- */
+async function logAct(kind, text, ref) {
+  if (fxReady === false) return null;
+  try {
+    const { data, error } = await sb.from('activity').insert({ couple_id: couple.id, slot: me, kind, text: String(text || '').slice(0, 200), ref: ref || null, at: Date.now() }).select('id,at').single();
+    if (error) { console.warn(error); return null; }
+    if (kind !== 'seen') { try { sb.functions.invoke('notify', { body: { activity_id: data.id } }).catch(() => {}); } catch (e) {} }
+    runMods('acted', kind, data);
+    return data;
+  } catch (e) { console.warn(e); return null; }
+}
 
 /* ---------- images ---------- */
 async function shrink(file, max) {
@@ -311,17 +373,28 @@ const lastSeen = () => +(ls.get(seenKey()) || 0);
 const markSeen = () => { const mx = Math.max(0, ...notes.filter(n => n.slot !== me).map(n => +n.at || 0)); if (mx > lastSeen()) ls.set(seenKey(), String(mx)); updateBadge(); hidePop(); };
 const unread = () => notes.filter(n => n.slot && n.slot !== me && (+n.at || 0) > lastSeen());
 function updateBadge() { const n = location.hash === '#loi-nhan' ? 0 : unread().length; $('badge').hidden = !n; $('badge').textContent = n > 9 ? '9+' : n; }
-let popShown = 0, popT;
-function showPop(n) {
-  if (!n || n.at === popShown) return; popShown = n.at;
-  const t = new Date(+n.at || 0);
-  $('popAv').innerHTML = avHtml(n.slot, true);
-  $('popName').textContent = nameOf(n.slot) + ' nhắn cho bạn';
+let popShown = 0, popT, popActs = [];
+// o = { key, slot, title, text, img, acts:[{label, soft, fn}] }
+function popup(o) {
+  if (!o || o.key === popShown) return; popShown = o.key;
+  const t = new Date(+o.at || Date.now());
+  $('popAv').innerHTML = avHtml(o.slot, true);
+  $('popName').textContent = o.title;
   $('popTime').textContent = pad(t.getHours()) + ':' + pad(t.getMinutes()) + ' · ' + pad(t.getDate()) + '/' + pad(t.getMonth() + 1);
-  $('popText').textContent = n.text;
+  $('popText').textContent = o.text || ''; $('popText').hidden = !o.text;
+  $('popImg').hidden = !o.img; if (o.img) $('popImg').src = o.img;
+  popActs = o.acts || [];
+  $('popActs').innerHTML = popActs.map((a, i) => `<button type="button" class="mini${a.soft ? ' soft' : ''}" data-popact="${i}">${esc(a.label)}</button>`).join('');
   $('pop').classList.add('on');
   try { navigator.vibrate && navigator.vibrate([60, 40, 60]); } catch (e) {}
   clearTimeout(popT); popT = setTimeout(hidePop, 15000);
+}
+$('popActs').addEventListener('click', e => { const b = e.target.closest('[data-popact]'); if (!b) return; const a = popActs[+b.dataset.popact]; hidePop(); if (a && a.fn) a.fn(); });
+function showPop(n) {
+  if (!n) return;
+  popup({ key: 'note' + n.at, at: n.at, slot: n.slot, title: nameOf(n.slot) + ' nhắn cho bạn', text: n.text, acts: [
+    { label: 'Thả tim', soft: true, fn: heartNote },
+    { label: 'Trả lời', fn: () => { location.hash = 'loi-nhan'; setTimeout(() => $('nText').focus(), 300); } }] });
 }
 function hidePop() { $('pop').classList.remove('on'); }
 function checkNewNotes() {
@@ -330,11 +403,10 @@ function checkNewNotes() {
   const u = unread(); if (u.length) showPop(u.sort((a, b) => b.at - a.at)[0]);
 }
 $('popX').addEventListener('click', () => { hidePop(); });
-$('popReply').addEventListener('click', () => { location.hash = 'loi-nhan'; setTimeout(() => $('nText').focus(), 300); });
-$('popHeart').addEventListener('click', async () => {
+async function heartNote() {
   const { data, error } = await sb.from('notes').insert({ couple_id: couple.id, text: '♥ Thả tim cho tin nhắn của ' + nameOf(me === 'p1' ? 'p2' : 'p1'), slot: me, at: Date.now() }).select('id').single();
   if (error) fail(error); else { toast('Đã thả tim'); markSeen(); loadNotes(); notifyPartner(data && data.id); }
-});
+}
 addEventListener('hashchange', () => { if (couple && location.hash === '#loi-nhan') { markSeen(); renderPushCard(); } else if (couple) updateBadge(); });
 
 function renderNotes() {
@@ -475,7 +547,7 @@ $('dateForm').addEventListener('submit', async e => {
 /* ---------- clicks ---------- */
 document.addEventListener('click', async e => {
   const t = e.target.closest('button'); if (!t) return;
-  if (t.dataset.mood) { saveMood(t.dataset.mood); return; }
+  if (t.dataset.mood) { moodPick = t.dataset.mood; $('moodTxt').value = ''; renderMoodSheet(); return; }
   if (t.dataset.g) { const f = t.closest('form'); f.elements.gender.value = t.dataset.g; f.querySelectorAll('[data-g]').forEach(b => b.classList.toggle('on', b === t)); profDirty = true; return; }
   if (t.dataset.unpick) { const i = +t.dataset.unpick; URL.revokeObjectURL(picked[i].url); picked.splice(i, 1); renderPick(); return; }
   if (t.dataset.preset) { const k = t.dataset.preset; $('wName').value = k; $('wItems').value = PRESETS[k].join('\n'); return; }
@@ -511,7 +583,7 @@ document.addEventListener('click', async e => {
   }
 });
 
-function renderAll() { if (!couple) return; tick(); renderHero(); renderSpecial(); renderMood(); renderMem(); renderNotes(); renderProf(); showRes(); }
+function renderAll() { if (!couple) return; tick(); renderHero(); renderSpecial(); renderMood(); renderMem(); renderNotes(); renderProf(); showRes(); runMods('render'); }
 
 /* ---------- data loading ---------- */
 async function loadCouple() { const { data, error } = await sb.from('couples').select('id,code,start_date,bg').eq('id', couple.id).single(); if (!error && data) { couple = data; renderAll(); } }
@@ -537,11 +609,30 @@ async function loadWheel(animate) {
   if (!spinning) showRes();
 }
 async function loadDays() { const { data } = await sb.from('special_days').select('id,title,date,yearly,remind,slot,at').eq('couple_id', couple.id).limit(200); if (data) { sdays = data; renderSpecial(); } }
-async function loadAll() { await Promise.all([loadCouple(), loadMembers(), loadMoods(), loadMems(), loadNotes(), loadWheel(false), loadDays()]); }
+/* Các tính năng thêm cần bảng mới (setup.sql). Khi Supabase chưa có bảng thì tạm ẩn, tính năng cũ vẫn chạy bình thường. */
+const missingTable = e => !!e && (e.code === 'PGRST205' || e.code === '42P01' || /does not exist|could not find the table/i.test(e.message || ''));
+async function checkFx() {
+  if (fxReady) return;
+  try {
+    const { error } = await sb.from('activity').select('id').eq('couple_id', couple.id).limit(1);
+    if (!error) fxReady = true; else if (missingTable(error)) fxReady = false;
+  } catch (e) { console.warn(e); }
+  document.body.classList.toggle('fxoff', fxReady === false);
+}
+async function loadMods() {
+  const was = fxReady;
+  await checkFx();
+  if (fxReady === false) return;
+  if (was === false && fxReady) route();
+  await Promise.all(MODS().filter(m => m.load).map(m => m.load().catch(e => console.warn(e))));
+  if (fxReady && chan && !chanX) subscribeX();
+}
+async function loadAll() { await Promise.all([loadCouple(), loadMembers(), loadMoods(), loadMems(), loadNotes(), loadWheel(false), loadDays(), loadMods()]); }
 
 let chan = null;
 function subscribe() {
   if (chan) sb.removeChannel(chan);
+  subscribeX();
   const on = (table, fn) => chan.on('postgres_changes', { event: '*', schema: 'public', table }, fn);
   chan = sb.channel('yeu-' + couple.id);
   on('couples', () => loadCouple()); on('members', () => loadMembers()); on('moods', () => loadMoods());
@@ -551,12 +642,22 @@ function subscribe() {
     else if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' || st === 'CLOSED') setSync(false, navigator.onLine ? 'Đang kết nối lại…' : 'Offline');
   });
 }
+// Kênh riêng cho bảng của tính năng thêm: nếu kênh này lỗi thì kênh chính vẫn đồng bộ bình thường
+let chanX = null;
+function subscribeX() {
+  if (chanX) sb.removeChannel(chanX);
+  chanX = null;
+  if (!fxReady || !couple) return;
+  chanX = sb.channel('yeu-x-' + couple.id);
+  MODS().forEach(m => Object.entries(m.tables || {}).forEach(([t, fn]) => chanX.on('postgres_changes', { event: '*', schema: 'public', table: t }, p => fn(p))));
+  chanX.subscribe();
+}
 document.addEventListener('visibilitychange', () => { if (!document.hidden && couple) loadAll(); });
 addEventListener('online', () => { if (couple) { loadAll(); subscribe(); } });
 addEventListener('offline', () => setSync(false, 'Offline'));
 
 /* ---------- join / create ---------- */
-function leaveLocal(msg) { couple = null; me = null; if (chan) { sb.removeChannel(chan); chan = null; } screen('join'); if (msg) toast(msg); }
+function leaveLocal(msg) { runMods('reset'); couple = null; me = null; if (chan) { sb.removeChannel(chan); chan = null; } if (chanX) { sb.removeChannel(chanX); chanX = null; } fxReady = null; document.body.classList.remove('fxoff'); screen('join'); if (msg) toast(msg); }
 async function afterJoin() {
   // Mở từ widget (?link=…): gắn máy/trình duyệt này vào đúng hồ sơ, không phải ghép cặp lại
   const link = new URLSearchParams(location.search).get('link');
@@ -596,6 +697,16 @@ $('recForm').addEventListener('submit', async e => {
   const r = await rpc('rejoin_couple', { p_code: f.elements.code.value.trim(), p_key: f.elements.key.value.trim() }, f.querySelector('[type=submit]'));
   if (r) { toast('Đã khôi phục hồ sơ'); location.hash = 'dem-ngay'; afterJoin(); }
 });
+
+/* ---------- ngữ cảnh cho các tính năng thêm (fx-*.js) ---------- */
+Object.defineProperties(YO, Object.getOwnPropertyDescriptors({
+  get sb() { return sb; }, get couple() { return couple; }, get me() { return me; }, get prof() { return prof; },
+  get other() { return me === 'p1' ? 'p2' : 'p1'; }, get specials() { return specials(); }, get moods() { return moods; },
+  $, esc, pad, ds, todayStr, fmt, parse, okDate, okPath, toast, fail, errText, ago, nameOf, genderOf, avHtml, petSvg, pet, art, imgUrl,
+  upImg, dropImg, rid, ls, popup, hidePop, logAct, moodHtml, moodKey, MOOD_COL, remindText, renderAll, renderHero,
+  openLb: list => { lbList = list.filter(okPath); lbI = 0; if (lbList.length) { showLb(); try { $('lb').showModal(); } catch (x) {} } },
+  dialog: id => { try { $(id).showModal(); } catch (x) { $(id).setAttribute('open', ''); } }
+}));
 
 /* ---------- setup (Supabase URL/key) ---------- */
 function getCfg() {

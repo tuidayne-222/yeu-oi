@@ -13,7 +13,7 @@ import sys
 from playwright.sync_api import sync_playwright
 from common import OUT, serve, new_page, open_app
 
-PAGES = ["dem-ngay", "ky-niem", "loi-nhan", "vong-quay", "ca-nhan"]
+PAGES = ["dem-ngay", "khoanh-khac", "nho-mua", "muon-lam", "cung-nhau", "game:g1", "game:g2", "game:g3", "game:g4", "game:g5", "tu-do", "ky-niem", "loi-nhan", "vong-quay", "ca-nhan"]
 WIDTHS = [375, 390, 430]
 
 BROKEN_JS = """() => [...document.images]
@@ -33,7 +33,7 @@ def main():
                 pg = new_page(b, width=w)
                 for page in PAGES:
                     open_app(pg, base, page)
-                    shot = OUT / f"{page}-{w}.png"
+                    shot = OUT / f"{page.replace(':', '-')}-{w}.png"
                     pg.screenshot(path=str(shot), full_page=True)
                     broken = pg.evaluate(BROKEN_JS)
                     over = pg.evaluate(OVERFLOW_JS)
@@ -51,9 +51,9 @@ def main():
                 pg.close()
     finally:
         srv.shutdown()
-    print(f"{'Cỡ':>4}  {'Trang':<10} {'KQ':<5} Ghi chú  →  ảnh")
+    print(f"{'Cỡ':>4}  {'Trang':<12} {'KQ':<5} Ghi chú  →  ảnh")
     for w, page, kq, note, shot in rows:
-        print(f"{w:>4}  {page:<10} {kq:<5} {note}  →  tests/out/{shot}")
+        print(f"{w:>4}  {page:<12} {kq:<5} {note}  →  tests/out/{shot}")
     print(f"\nTổng: {len(rows) - fails} PASS, {fails} FAIL")
     sys.exit(1 if fails else 0)
 

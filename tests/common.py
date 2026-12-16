@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]   # thư mục repo yeu-oi
 TESTS = ROOT / "tests"
 OUT = TESTS / "out"                          # ảnh chụp, đã .gitignore
 CACHE = TESTS / ".cache"                     # font, model..., đã .gitignore
+SAMPLE = Path(__file__).parent / "sample.jpg"
 MOCK = TESTS / "mock-supabase.js"
 FONTS_CSS = CACHE / "fonts.css"
 
@@ -83,6 +84,8 @@ def new_page(browser, width=390, height=844, scale=2):
         pg.route("**/fonts.googleapis.com/**", lambda r: r.abort())
     pg.route("**/fonts.gstatic.com/**", lambda r: r.abort())
     pg.route("https://x.supabase.co/**", lambda r: r.abort())
+    # ảnh trong Storage giả: trả một ảnh mẫu (không phải ảnh thật của ai)
+    pg.route("https://x.supabase.co/storage/**", lambda r: r.fulfill(path=str(SAMPLE), content_type="image/jpeg"))
     return pg
 
 

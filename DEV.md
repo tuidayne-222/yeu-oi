@@ -1,7 +1,7 @@
 # Yêu ơi – Ghi chú bàn giao cho người sửa code
 
 File này để lần sau mở chat mới vẫn sửa tiếp được ngay, không phải dò lại từ đầu.
-Cập nhật lần cuối: 08/12/2026.
+Cập nhật lần cuối: 16/12/2026 (thêm Nhớ quá, Khoảnh khắc, Nhờ mua, 100 điều, Cùng nhau với 7 trò, Tủ đồ).
 
 **Bắt đầu chat mới:** nói "Sửa app Yêu ơi (repo `tuidayne-222/yeu-oi`), đọc DEV.md trước", rồi mô tả bug.
 
@@ -17,7 +17,11 @@ Cập nhật lần cuối: 08/12/2026.
 | File | Vai trò |
 |---|---|
 | `index.html` | Toàn bộ giao diện + CSS. Có sprite SVG ẩn (`<svg width="0" height="0">`) chứa `hrt` (trái tim), các avatar vẽ tay (`capy cat bunny bear dog chick`) và biểu tượng tâm trạng `md-*` |
-| `app.js` | Logic, gói trong IIFE. Trang: `dem-ngay ky-niem loi-nhan vong-quay ca-nhan` (đổi bằng `#hash`) |
+| `app.js` | Logic lõi, gói trong IIFE. Trang: `dem-ngay ky-niem loi-nhan vong-quay ca-nhan` + trang của module (đổi bằng `#hash`, `#game:<id>` có tham số). Cuối file đưa ngữ cảnh ra `window.YO` (getter `sb couple me prof other…` + hàm tiện ích) |
+| `fx-home.js` | Trang chủ mới (`#homeTop`): thẻ "đang nhớ bạn", ô Nhớ quá, ô khoảnh khắc/ngày đặc biệt/nhờ mua/điều muốn làm, chuông hoạt động, cảnh "cùng nhớ nhau" (2 người chạm Nhớ quá trong 60 giây), trang `khoanh-khac`. Bảng `activity`, `moments` |
+| `fx-lists.js` | Trang `nho-mua` (nhờ mua đồ) và `muon-lam` (100 điều muốn làm cùng nhau). Bảng `errands`, `wishes` |
+| `fx-closet.js` | Trang `tu-do`: xu + phụ kiện SVG tự vẽ đeo lên nhân vật và ảnh đại diện (`YO.wearHtml`, `YO.earn`). Bảng `closet` |
+| `fx-games.js` | Trang `cung-nhau` + `game:<id>`: Caro 13×13, Nối chấm 4×4, Bắn tàu 6×6, Đoán chữ (lần lượt); Sudoku 6×6, Tìm số 1–25, Cao bồi (cùng lúc, so thời gian); chat trong ván. Bảng `games`, `game_msgs`, RPC `game_save`/`game_mine` |
 | `config.js` | URL + anon key Supabase (khoá công khai, được phép để trong repo) |
 | `sw.js` | Service worker: cache offline, nhận thông báo đẩy |
 | `widget-loader.js` | Đoạn code Đại Ka dán **1 lần** vào Scriptable. `__CFG__` được app thay bằng cấu hình thật |
@@ -31,6 +35,7 @@ Cập nhật lần cuối: 08/12/2026.
 ## 2. Supabase
 
 **Bảng:** `couples`, `members` (tên, ngày sinh, giới tính, avatar theo `slot` p1/p2), `member_secrets` (mã khôi phục, không có policy), `moods`, `memories`, `notes`, `wheel`, `special_days`, `push_subs`, `app_secrets`, `member_devices`, `device_links`.
+Thêm 16/12/2026: `activity` (nhật ký nhớ/tâm trạng/khoảnh khắc/nhờ mua/điều muốn làm/lời mời, để hiện chuông và gửi thông báo), `moments`, `errands`, `wishes`, `games` (+ `ver` khoá lạc quan), `game_msgs`, `closet` (xu + đồ đang đeo, `wear._g` ghi các lần đã thưởng xu).
 
 **Phân quyền (RLS):**
 - Đăng nhập ẩn danh (`signInAnonymously`, `storageKey: 'yeu-oi-auth'`).
@@ -46,7 +51,7 @@ Cập nhật lần cuối: 08/12/2026.
 
 **Thông báo đẩy:** Edge Function `notify`.
 - `{action:'key'}` trả public key VAPID.
-- Còn lại gửi cho người kia. Hàm kiểm tra người gửi là thành viên, hoặc là thiết bị đã liên kết đúng slot.
+- `{note_id}` (lời nhắn) hoặc `{activity_id}` (hoạt động; `seen` thì không gửi) → gửi cho người kia, tiêu đề và trang mở theo loại. Hàm kiểm tra người gửi là thành viên, hoặc là thiết bị đã liên kết đúng slot.
 - Khoá VAPID do function **tự tạo lần đầu và cất trong bảng `app_secrets`** (không policy, đã revoke anon/authenticated). Không bao giờ dán khoá bí mật vào dashboard.
 - Gặp lỗi 404/410 thì tự xoá đăng ký hỏng.
 
@@ -115,7 +120,7 @@ Cài 1 lần: `bash tests/setup.sh` (thêm `--tools` nếu cần tách nền ả
 
 | Lệnh | Kiểm tra |
 |---|---|
-| `python3 tests/smoke.py` | 5 trang × 3 cỡ iPhone (375/390/430): lỗi JS, ảnh hỏng, tràn ngang, ô tâm trạng dùng hình tách nền. Chụp ảnh từng trang |
+| `python3 tests/smoke.py` | 15 trang (cả trang mới và 5 ván game) × 3 cỡ iPhone (375/390/430): lỗi JS, ảnh hỏng, tràn ngang, ô tâm trạng dùng hình tách nền. Chụp ảnh từng trang |
 | `python3 tests/hero_center.py` | Vị trí số ngày trong trái tim (PASS 0.44–0.54). Thử CSS trước: `python3 tests/hero_center.py ".big div{margin-top:3%!important}"` |
 | `node tests/widget_smoke.mjs` | Loader + core widget chạy đủ 3 cỡ, in chữ và ảnh widget dùng |
 | `python3 tests/widget_preview.py` | Ảnh xem trước widget 3 cỡ → `tests/out/widget.png` (gần giống iPhone, không phải ảnh thật) |
@@ -129,6 +134,16 @@ Mọi test dùng **Supabase giả** (`tests/mock-supabase.js`) và **font thật
 1. Tạo 2 client ẩn danh bằng `vendor/supabase.js` trong Node hoặc trình duyệt, mỗi client có storage riêng trong bộ nhớ.
 2. Thử: tạo cặp, ghép cặp, xem chéo, sửa dữ liệu người kia (phải bị chặn), người lạ (phải bị chặn), ảnh, realtime, `notify`.
 3. **Xoá dữ liệu test bằng SQL Editor** (xoá các `couples` test, dữ liệu con xoá theo), rồi kiểm tra chỉ còn cặp thật của Đại Ka.
+
+## 9b. Module mới (fx-*.js) – cách cắm vào app
+
+- Mỗi file nạp **trước** `app.js`, tự chèn `<section class="page">` + `<style>` của mình, rồi `YO.mods.push({pages, parent, tables, load, render, route, reset, acted, tile})`.
+- `app.js` gọi `load` khi vào cặp, `tables[tên]` khi realtime báo bảng đó đổi, `render` khi vẽ lại, `route(page,arg)` khi đổi trang, `acted(kind,row)` sau `logAct`, `tile()` để thêm ô vào trang chủ (`[thứ tự, html]`).
+- `YO` dùng getter (`Object.defineProperties`) để luôn đọc giá trị mới nhất. Đừng đổi lại thành `Object.assign`: getter sẽ bị chụp thành `null` lúc khởi động.
+- Ván game: lượt đi gọi RPC `game_save(p_id,p_ver,…)`; sai `ver` → lỗi `conflict` (người kia vừa đi), app tải lại ván. Trò cùng lúc: mỗi người ghi kết quả của mình bằng `game_mine`, ai xong sau thì chốt thắng thua.
+- **Khi Supabase chưa chạy `setup.sql` mới:** `checkFx()` thử đọc bảng `activity`; lỗi "không có bảng" (PGRST205/42P01) → `fxReady = false`, `body.fxoff`: ẩn ô trang chủ mới và chuông, các trang mới hiện "Sắp có rồi nè", `logAct` không ghi, không gọi `load`/`route` của module. Tính năng cũ chạy như trước. Bảng của module nghe realtime ở **kênh riêng** `yeu-x-<couple>` (tạo khi `fxReady`), để kênh chính không lỗi theo. Chạy SQL xong, lần mở app/quay lại app kế tiếp tự bật lại. Thử bằng bản giả lập: `?nofx=1` trong `tests/mock-supabase.js`.
+- Giới hạn đã biết: trò Bắn tàu và Đoán chữ lưu tàu/từ trong `state`, người chơi rành kỹ thuật đọc được qua API. Trò cùng lúc tin thời gian máy gửi lên. App cặp đôi nên chấp nhận.
+- Xem thử nhanh không cần Supabase: `tests/mock-supabase.js` có sẵn dữ liệu giả cho mọi bảng mới (ván g1–g6, khoảnh khắc, nhờ mua, 12 điều muốn làm, tủ đồ).
 
 ## 10. Lỗi đã gặp → cách sửa
 
@@ -145,6 +160,8 @@ Mọi test dùng **Supabase giả** (`tests/mock-supabase.js`) và **font thật
 | Thanh nhắc trên widget bị cắt bên phải | Giới hạn bề rộng + rút gọn tiêu đề 12 ký tự |
 | Số ngày lệch lên/xuống trong tim | Đo bằng `tests/hero_center.py` với font thật, không chỉnh bằng mắt |
 | Ô tâm trạng xấu, chữ bị cắt | Dùng hình tách nền + xếp hình trên, chữ dưới |
+| Trang chủ mới trống, lỗi `reading 'id'` trong fx-home | `Object.assign(YO,{get …})` chụp getter thành giá trị lúc đầu. Dùng `Object.defineProperties` |
+| Ván game kẹt "đang lưu…" / danh sách ván không đổi sau khi đi | Vẽ lại bàn sau khi lưu xong; ván đang mở phải là cùng object trong danh sách `games` |
 
 ## 11. Ý tưởng chưa làm (Đại Ka chưa yêu cầu)
 
