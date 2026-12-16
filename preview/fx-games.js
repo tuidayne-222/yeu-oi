@@ -223,7 +223,7 @@ async function commit(state, { status = 'play', turn = null, winner = null } = {
     else Y.fail(error);
     renderGame(); return false;
   }
-  g.ver = data; renderHub(); badge();
+  g.ver = data; renderGame(); renderHub(); badge();
   if (status === 'done') awardCoins();
   return true;
 }
