@@ -52,7 +52,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .glist{display:flex;flex-direction:column;gap:8px}
 .grow{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:20px;background:var(--white);color:var(--ink);text-decoration:none;box-shadow:0 3px 10px #e07a8b14}
 .grow svg{width:38px;height:38px;flex:none}.grow b{display:block;line-height:1.25}.grow .meta{display:block}.grow span:nth-child(2){flex:1;min-width:0}
-.grow .go{flex:none;font-size:13px;font-weight:700;border-radius:99px;padding:6px 12px;background:var(--p1);color:var(--deeper)}.grow.me .go{background:var(--deep);color:#fff}
+.grow .go{flex:none;max-width:44%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;font-weight:700;border-radius:99px;padding:6px 12px;background:var(--p1);color:var(--deeper)}.grow.me .go{background:var(--deep);color:#fff}
 .gpage .ghd{display:flex;align-items:center;gap:10px;margin-bottom:10px}.gpage .ghd svg{width:44px;height:44px;flex:none}.gpage .ghd h2{margin:0;font-size:24px}
 .gst{text-align:center;font-weight:700;color:var(--deeper);margin:4px 0 10px;min-height:26px}.gst.me{color:#fff;background:var(--deep);border-radius:99px;padding:4px 14px}
 .gboard{padding:8px;margin-bottom:12px}
@@ -151,6 +151,11 @@ function statusText(g) {
   if (isRace(g)) return myRes(g) ? 'Chờ ' + nm(other()) + ' chơi' : hisRes(g) ? nm(other()) + ' chơi xong rồi, tới bạn' : 'Chưa ai chơi';
   return g.turn === Y.me ? 'Đến lượt bạn' : 'Đến lượt ' + nm(g.turn);
 }
+function pillText(g) {
+  if (g.status !== 'play') return statusText(g);
+  if (needsMe(g)) return 'Tới bạn';
+  return isRace(g) && myRes(g) ? 'Chờ kết quả' : 'Chờ lượt';
+}
 function renderHub() {
   if (!$('gScore') || !Y.couple || !Y.me) return;
   const a = Y.me, b = other();
@@ -158,7 +163,7 @@ function renderHub() {
   const tile = k => `<button type="button" class="gtile" data-gnew="${k}">${ICON[k]}<span><b>${G[k].n}</b><i>${wins(k, a)} – ${wins(k, b)}</i></span></button>`;
   $('gTurn').innerHTML = TURN.map(tile).join(''); $('gRace').innerHTML = RACE.map(tile).join('');
   const open = games.filter(g => g.status === 'play').sort((x, y) => needsMe(y) - needsMe(x) || y.updated_at - x.updated_at);
-  const row = g => `<a class="grow${needsMe(g) ? ' me' : ''}" href="#game:${Y.esc(g.id)}">${ICON[g.kind]}<span><b>${G[g.kind].n}</b><span class="meta">${Y.esc(g.created_by === Y.me ? 'Bạn mời' : nm(g.created_by) + ' mời')} · ${Y.esc(Y.ago(+g.updated_at || g.at))}</span></span><span class="go">${Y.esc(statusText(g))}</span></a>`;
+  const row = g => `<a class="grow${needsMe(g) ? ' me' : ''}" href="#game:${Y.esc(g.id)}">${ICON[g.kind]}<span><b>${G[g.kind].n}</b><span class="meta">${Y.esc(g.created_by === Y.me ? 'Bạn mời' : nm(g.created_by) + ' mời')} · ${Y.esc(Y.ago(+g.updated_at || g.at))}</span></span><span class="go">${Y.esc(pillText(g))}</span></a>`;
   $('gOpen').innerHTML = open.length ? `<div class="gsec"><h3>Ván đang chơi</h3><span class="meta">${open.length} ván</span></div><div class="glist">${open.map(row).join('')}</div>` : '';
   const done = games.filter(g => g.status !== 'play').slice(0, 5);
   $('gDone').innerHTML = done.length ? `<div class="gsec"><h3>Mới chơi xong</h3></div><div class="glist">${done.map(row).join('')}</div>` : '';
