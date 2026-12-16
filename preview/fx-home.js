@@ -123,12 +123,14 @@ async function loadActs() {
   acts = data; renderHome(); badges(); popNew(); checkTogether();
 }
 function badges() {
+  if (!Y.couple || !Y.me) return;
   const seen = +(Y.ls.get(key('bell')) || 0), n = feed().filter(a => !mine(a) && a.at > seen).length;
   $('bellBadge').hidden = !n; $('bellBadge').textContent = n > 9 ? '9+' : n;
   const ms = +(Y.ls.get(key('mom')) || 0), nm = location.hash === '#khoanh-khac' ? 0 : moms.filter(m => !mine(m) && m.at > ms).length;
   $('badgeMom').hidden = !nm; $('badgeMom').textContent = nm > 9 ? '9+' : nm;
 }
 function popNew() {
+  if (!Y.couple || !Y.me) return;
   const k = key('pop'); let last = +(Y.ls.get(k) || 0);
   if (!last) { last = Date.now() - 6 * 36e5; Y.ls.set(k, String(last)); }
   const fresh = feed().filter(a => !mine(a) && a.at > last);
@@ -192,6 +194,7 @@ function missTile() {
 
 /* ---------- Nhớ nhau cùng lúc ---------- */
 function checkTogether() {
+  if (!Y.couple || !Y.me) return;
   const a = lastOf(Y.me), b = lastOf(other()); if (!a || !b) return;
   const gap = Math.abs(a.at - b.at), k = key('tog');
   if (gap > 60000 || Date.now() - Math.max(a.at, b.at) > 10 * 60000) return;

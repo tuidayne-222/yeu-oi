@@ -661,14 +661,14 @@ $('recForm').addEventListener('submit', async e => {
 });
 
 /* ---------- ngữ cảnh cho các tính năng thêm (fx-*.js) ---------- */
-Object.assign(YO, {
+Object.defineProperties(YO, Object.getOwnPropertyDescriptors({
   get sb() { return sb; }, get couple() { return couple; }, get me() { return me; }, get prof() { return prof; },
   get other() { return me === 'p1' ? 'p2' : 'p1'; }, get specials() { return specials(); }, get moods() { return moods; },
   $, esc, pad, ds, todayStr, fmt, parse, okDate, okPath, toast, fail, errText, ago, nameOf, genderOf, avHtml, petSvg, pet, art, imgUrl,
   upImg, dropImg, rid, ls, popup, hidePop, logAct, moodHtml, moodKey, MOOD_COL, remindText, renderAll, renderHero,
   openLb: list => { lbList = list.filter(okPath); lbI = 0; if (lbList.length) { showLb(); try { $('lb').showModal(); } catch (x) {} } },
   dialog: id => { try { $(id).showModal(); } catch (x) { $(id).setAttribute('open', ''); } }
-});
+}));
 
 /* ---------- setup (Supabase URL/key) ---------- */
 function getCfg() {
