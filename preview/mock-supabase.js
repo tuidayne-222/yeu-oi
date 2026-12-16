@@ -57,7 +57,17 @@
       { id: 'g5', couple_id: CID, kind: 'dots', status: 'done', created_by: 'p1', turn: null, winner: 'p1', ver: 40,
         state: { h: '1'.repeat(10) + '2'.repeat(10), v: '2'.repeat(10) + '1'.repeat(10), bx: '1111111112222222' }, at: NOW - 3 * 864e5, updated_at: NOW - 3 * 864e5 },
       { id: 'g6', couple_id: CID, kind: 'numbers', status: 'done', created_by: 'p1', turn: null, winner: 'p2', ver: 2,
-        state: { seed: 99, r: { p1: { t: 21800 }, p2: { t: 18300 } } }, at: NOW - 4 * 864e5, updated_at: NOW - 4 * 864e5 }
+        state: { seed: 99, r: { p1: { t: 21800 }, p2: { t: 18300 } } }, at: NOW - 4 * 864e5, updated_at: NOW - 4 * 864e5 },
+      { id: 'g7', couple_id: CID, kind: 'four', status: 'play', created_by: 'p1', turn: 'p1', winner: null, ver: 4,
+        state: { b: '.'.repeat(42).split('').map((c, i) => ({ 38: 'a', 39: 'b', 31: 'a', 37: 'b' })[i] || c).join(''), last: 37 }, at: NOW - 30 * MIN, updated_at: NOW - 5 * MIN },
+      { id: 'g8', couple_id: CID, kind: 'flip', status: 'play', created_by: 'p1', turn: 'p1', winner: null, ver: 0,
+        state: { b: '.'.repeat(64).split('').map((c, i) => ({ 27: 'O', 36: 'O', 28: 'X', 35: 'X' })[i] || c).join(''), last: -1 }, at: NOW - 25 * MIN, updated_at: NOW - 25 * MIN },
+      { id: 'g9', couple_id: CID, kind: 'nim', status: 'play', created_by: 'p2', turn: 'p1', winner: null, ver: 1,
+        state: { n: 18, log: [{ s: 'p2', k: 2 }] }, at: NOW - 20 * MIN, updated_at: NOW - 6 * MIN },
+      { id: 'g10', couple_id: CID, kind: 'rps', status: 'play', created_by: 'p2', turn: null, winner: null, ver: 3,
+        state: { to: 3, r: { p1: { p: [0] }, p2: { p: [2, 1] } } }, at: NOW - 15 * MIN, updated_at: NOW - 3 * MIN },
+      { id: 'g11', couple_id: CID, kind: 'memo', status: 'play', created_by: 'p2', turn: null, winner: null, ver: 0,
+        state: { seed: 777, r: {} }, at: NOW - 12 * MIN, updated_at: NOW - 12 * MIN }
     ],
     game_msgs: [
       { id: 'gm1', game_id: 'g1', couple_id: CID, slot: 'p2', text: 'Nhanh lên nè', at: NOW - 9 * MIN },
