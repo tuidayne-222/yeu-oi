@@ -1,0 +1,9 @@
+<!DOCTYPE html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Xem thử 3 cỡ</title>
+<style>body{margin:0;background:#333;display:flex;gap:14px;padding:10px;align-items:flex-start;font:12px sans-serif;color:#fff}
+div{display:flex;flex-direction:column;gap:4px}iframe{border:0;background:#fff}</style>
+<div>375<iframe id="a" style="width:375px"></iframe></div><div>390<iframe id="b" style="width:390px"></iframe></div><div>430<iframe id="c" style="width:430px"></iframe></div>
+<script>const q=new URLSearchParams(location.search),H=+(q.get('h')||844),h=location.hash||'#dem-ngay';
+['a','b','c'].forEach((i,k)=>{const f=document.getElementById(i);f.style.height=H+'px';setTimeout(()=>{f.src='index.html?f='+i+(q.has('nofx')?'&nofx=1':'')+'&t='+Date.now()+h;
+ f.onload=()=>setTimeout(()=>{try{const d=f.contentDocument;if(!q.has('pop')){d.querySelectorAll('#popX').forEach(b=>b.click());}
+ if(q.get('y'))f.contentWindow.scrollTo(0,+q.get('y'));}catch(e){}},1600)},k*300)});
+addEventListener('hashchange',()=>location.reload());</script>
