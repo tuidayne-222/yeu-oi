@@ -1,7 +1,7 @@
 # Yêu ơi – Ghi chú bàn giao cho người sửa code
 
 File này để lần sau mở chat mới vẫn sửa tiếp được ngay, không phải dò lại từ đầu.
-Cập nhật lần cuối: 16/12/2026, v27 (sửa Sudoku, thêm 5 trò: Thả 4, Cờ lật, Bốc que, Lật hình, Oẳn tù tì; Tủ đồ mỗi mục 1 món, gắn lại đồ theo điểm neo).
+Cập nhật lần cuối: 17/12/2026, v28 (Tủ đồ thêm 58 món vẽ sẵn và mục Áo; rắn và rồng dùng hình sạch không kèm mũ, khăn).
 
 **Bắt đầu chat mới:** nói "Sửa app Yêu ơi (repo `tuidayne-222/yeu-oi`), đọc DEV.md trước", rồi mô tả bug.
 
@@ -20,7 +20,7 @@ Cập nhật lần cuối: 16/12/2026, v27 (sửa Sudoku, thêm 5 trò: Thả 4,
 | `app.js` | Logic lõi, gói trong IIFE. Trang: `dem-ngay ky-niem loi-nhan vong-quay ca-nhan` + trang của module (đổi bằng `#hash`, `#game:<id>` có tham số). Cuối file đưa ngữ cảnh ra `window.YO` (getter `sb couple me prof other…` + hàm tiện ích) |
 | `fx-home.js` | Trang chủ mới (`#homeTop`): thẻ "đang nhớ bạn", ô Nhớ quá, ô khoảnh khắc/ngày đặc biệt/nhờ mua/điều muốn làm, chuông hoạt động, cảnh "cùng nhớ nhau" (2 người chạm Nhớ quá trong 60 giây), trang `khoanh-khac`. Bảng `activity`, `moments` |
 | `fx-lists.js` | Trang `nho-mua` (nhờ mua đồ) và `muon-lam` (100 điều muốn làm cùng nhau). Bảng `errands`, `wishes` |
-| `fx-closet.js` | Trang `tu-do`: xu + phụ kiện SVG tự vẽ đeo lên nhân vật và ảnh đại diện (`YO.wearHtml`, `YO.earn`). Bảng `closet` |
+| `fx-closet.js` | Trang `tu-do`: xu + đồ đeo lên nhân vật và ảnh đại diện (`YO.wearHtml`, `YO.earn`). Ảnh đồ ở `icons/do/<id>.webp`, mặt nạ dáng thú ở `icons/m-<pet>.png`, 14 món SVG cũ vẫn giữ. Bảng `closet` |
 | `fx-games.js` | Trang `cung-nhau` + `game:<id>`. Lần lượt (`TURN`, lưu qua `game_save`): Caro 13×13, Nối chấm 4×4, Bắn tàu 6×6, Đoán chữ, Thả 4 (7×6), Cờ lật (8×8, hết nước thì tự bỏ lượt), Bốc que (bốc 1–3, ai bốc que cuối thua). Cùng lúc (`RACE`, nộp qua `game_mine`, `settle()` ai ít giây hơn thắng): Sudoku 6×6, Tìm số 1–25, Cao bồi, Lật hình 4×4. Oẳn tù tì (`rps`): mỗi người ghi mảng nước ra vào `state.r.<slot>` qua `game_mine`, không hiện nước của người kia khi mình chưa ra, ai thắng 3 lượt trước thắng (`rpsSettle`, tối đa 30 lượt). Tiến độ trò cùng lúc lưu ở localStorage `yeu-oi-race-<id>` để rời ra vào lại vẫn chơi tiếp, đồng hồ không về 0. Thêm trò mới: thêm vào `G`, `TURN`/`RACE`, `ICON`, `initState`, view + click, và **danh sách `games_kind_check` trong setup.sql** |
 | `config.js` | URL + anon key Supabase (khoá công khai, được phép để trong repo) |
 | `sw.js` | Service worker: cache offline, nhận thông báo đẩy |
@@ -144,7 +144,7 @@ Mọi test dùng **Supabase giả** (`tests/mock-supabase.js`) và **font thật
 - **Khi Supabase chưa chạy `setup.sql` mới:** `checkFx()` thử đọc bảng `activity`; lỗi "không có bảng" (PGRST205/42P01) → `fxReady = false`, `body.fxoff`: ẩn ô trang chủ mới và chuông, các trang mới hiện "Sắp có rồi nè", `logAct` không ghi, không gọi `load`/`route` của module. Tính năng cũ chạy như trước. Bảng của module nghe realtime ở **kênh riêng** `yeu-x-<couple>` (tạo khi `fxReady`), để kênh chính không lỗi theo. Chạy SQL xong, lần mở app/quay lại app kế tiếp tự bật lại. Thử bằng bản giả lập: `?nofx=1` trong `tests/mock-supabase.js`.
 - Giới hạn đã biết: trò Bắn tàu và Đoán chữ lưu tàu/từ trong `state`, người chơi rành kỹ thuật đọc được qua API. Trò cùng lúc tin thời gian máy gửi lên. App cặp đôi nên chấp nhận.
 - Xem thử nhanh không cần Supabase: `tests/mock-supabase.js` có sẵn dữ liệu giả cho mọi bảng mới (ván g1–g11, khoảnh khắc, nhờ mua, 12 điều muốn làm, tủ đồ).
-- **Tủ đồ (`fx-closet.js`):** mỗi món có điểm neo `ax, ay` (tâm món trong ô 100×100) và `m` (cỡ). `ANCHOR[pet]` cho biết chỗ đỉnh đầu, mắt, cổ, tay của từng thú; `layer()` dịch món về đúng chỗ đó. Thêm thú mới thì thêm `ANCHOR` cho nó. `wear` lưu theo mục (`hat/eyes/neck/hand`), nên mỗi mục chỉ 1 món; chạm món đã có là đổi, chạm món đang mặc là tháo.
+- **Tủ đồ (`fx-closet.js`):** 5 mục `hat` (Mũ), `eyes` (Kính & cài tóc), `neck` (Cổ), `body` (Áo), `hand` (Tay); `wear` lưu theo mục nên mỗi mục 1 món (cột `wear` là jsonb, thêm mục không cần sửa SQL). Mỗi món có `ax, ay` (% điểm gắn trên chính ảnh món), `m` (hệ số cỡ) và `at` nếu dùng chỗ gắn của mục khác (bờm, vương miện, bịt tai nằm ở mục `eyes` nhưng `at:'hat'`). `ANCHOR[pet][mục] = [x, y, cỡ, góc]` tính theo % khung vuông. Vẽ theo thứ tự áo → cổ → kính → mũ → tay. Áo được cắt theo dáng thú bằng CSS mask `icons/m-<pet>.png` (alpha của hình thú, co vào vài px), nên thú tròn mặc vẫn gọn. Ảnh đại diện ở trang chủ không vẽ kính và áo. Ảnh món cắt từ tờ thiết kế (nền trong, viền trắng), thêm món mới: thêm ảnh vào `icons/do/`, thêm dòng vào `ITEMS`, rồi xem `preview/closet.html` trên 8 thú trước khi đưa lên.
 - **Ràng buộc `games_kind_check`:** setup.sql xoá mọi check cũ có chữ `kind` trên bảng `games` rồi tạo lại với danh sách đầy đủ. Chưa chạy lại thì tạo ván loại mới bị lỗi 23514, app báo "Trò này chưa được bật trên máy chủ".
 
 ## 10. Lỗi đã gặp → cách sửa

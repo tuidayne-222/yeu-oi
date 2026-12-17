@@ -74,7 +74,7 @@
       { id: 'gm2', game_id: 'g1', couple_id: CID, slot: 'p1', text: 'Đang nghĩ mà', at: NOW - 8 * MIN }
     ],
     closet: [
-      { couple_id: CID, slot: 'p1', coins: 120, owned: ['noel', 'tron'], wear: { hat: 'noel', _g: [] } },
+      { couple_id: CID, slot: 'p1', coins: 120, owned: ['noel', 'tron', 'aodai', 'kinhtim', 'keomut'], wear: { hat: 'noel', body: 'aodai', eyes: 'kinhtim', hand: 'keomut', _g: [] } },
       { couple_id: CID, slot: 'p2', coins: 65, owned: ['khan', 'no'], wear: { neck: 'khan', hat: 'no' } }
     ]
   };

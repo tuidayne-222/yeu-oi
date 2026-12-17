@@ -1,5 +1,6 @@
 /* Yêu ơi – Tủ đồ: xu (kiếm khi chơi game, gửi khoảnh khắc…), đổi phụ kiện cho nhân vật. Nạp TRƯỚC app.js.
-   Phụ kiện là hình SVG tự vẽ. Vị trí đeo tính theo % khung nhân vật (ANCHOR). */
+   Đồ mới là ảnh trong icons/do/<id>.webp; 14 món SVG cũ vẫn giữ để ai đã mua vẫn mặc được.
+   Vị trí đeo tính theo % khung nhân vật (ANCHOR). Áo được cắt theo dáng nhân vật bằng mặt nạ icons/m-<pet>.png. */
 (() => {
 'use strict';
 const Y = (window.YO = window.YO || { mods: [] });
@@ -7,9 +8,70 @@ const $ = id => document.getElementById(id);
 const START = 50;
 let rows = {}, view = 'me', trying = null;
 
-const SLOTS = [['hat', 'Mũ', 'đội'], ['eyes', 'Kính', 'đeo'], ['neck', 'Cổ', 'quàng'], ['hand', 'Tay', 'cầm']];
+// Thứ tự trong cửa hàng. Mục 'eyes' gồm cả kính và bờm/cài tóc (món có at:'hat' dùng chỗ gắn của mũ).
+const SLOTS = [['hat', 'Mũ', 'đội'], ['eyes', 'Kính & cài tóc', 'đeo'], ['neck', 'Cổ', 'quàng'], ['body', 'Áo', 'mặc'], ['hand', 'Tay', 'cầm']];
+const DRAW = ['body', 'neck', 'eyes', 'hat', 'hand']; // thứ tự vẽ: áo dưới cùng, đồ cầm tay trên cùng
 const S = (b, vb = '0 0 100 100') => `<svg viewBox="${vb}" aria-hidden="true">${b}</svg>`;
 const ITEMS = [
+  { id: 'com', slot: 'hat', name: 'Mũ cói', price: 35, ax: 50, ay: 62, m: 1.25 },
+  { id: 'lenbong', slot: 'hat', name: 'Mũ len bông', price: 35, ax: 50, ay: 65, m: 1.05 },
+  { id: 'mam', slot: 'hat', name: 'Mũ mầm non', price: 30, ax: 50, ay: 60, m: 1.05 },
+  { id: 'tiec', slot: 'hat', name: 'Mũ sinh nhật', price: 25, ax: 50, ay: 90, m: 0.5 },
+  { id: 'vit', slot: 'hat', name: 'Mũ lưỡi vịt', price: 40, ax: 50, ay: 62, m: 1.0 },
+  { id: 'phuthuy', slot: 'hat', name: 'Mũ phù thủy', price: 50, ax: 50, ay: 78, m: 1.15 },
+  { id: 'caoboi', slot: 'hat', name: 'Mũ cao bồi', price: 50, ax: 50, ay: 68, m: 1.2 },
+  { id: 'thuythu', slot: 'hat', name: 'Mũ thủy thủ', price: 40, ax: 50, ay: 60, m: 0.95 },
+  { id: 'noi', slot: 'hat', name: 'Mũ nồi nâu', price: 35, ax: 50, ay: 55, m: 0.95 },
+  { id: 'khandong', slot: 'hat', name: 'Khăn đóng Tết', price: 45, ax: 50, ay: 72, m: 1.0 },
+  { id: 'santa', slot: 'hat', name: 'Mũ ông già Noel', price: 45, ax: 50, ay: 60, m: 1.05 },
+  { id: 'nobi', slot: 'neck', name: 'Nơ chấm bi', price: 25, ax: 50, ay: 50, m: 0.55 },
+  { id: 'cavatxanh', slot: 'neck', name: 'Cà vạt xanh', price: 30, ax: 50, ay: 12, m: 0.3 },
+  { id: 'nohong', slot: 'neck', name: 'Nơ hồng to', price: 25, ax: 50, ay: 50, m: 0.55 },
+  { id: 'noden', slot: 'neck', name: 'Nơ đen', price: 25, ax: 50, ay: 50, m: 0.55 },
+  { id: 'cavatvang', slot: 'neck', name: 'Cà vạt vàng', price: 30, ax: 50, ay: 12, m: 0.3 },
+  { id: 'khando', slot: 'neck', name: 'Khăn len đỏ', price: 40, ax: 45, ay: 10, m: 0.75 },
+  { id: 'khansoc', slot: 'neck', name: 'Khăn sọc', price: 40, ax: 45, ay: 10, m: 0.75 },
+  { id: 'khantg', slot: 'neck', name: 'Khăn tam giác', price: 30, ax: 50, ay: 15, m: 0.85 },
+  { id: 'gongtron', slot: 'eyes', name: 'Kính gọng tròn', price: 30, ax: 50, ay: 50, m: 0.98 },
+  { id: 'kinhtim', slot: 'eyes', name: 'Kính tim hồng', price: 40, ax: 50, ay: 50, m: 0.98 },
+  { id: 'kinhsao', slot: 'eyes', name: 'Kính ngôi sao', price: 45, ax: 50, ay: 50, m: 0.98 },
+  { id: 'taimeo', slot: 'eyes', name: 'Bờm tai mèo', price: 35, ax: 50, ay: 50, m: 0.95, at: 'hat' },
+  { id: 'vonghoa', slot: 'eyes', name: 'Vòng hoa', price: 40, ax: 50, ay: 40, m: 1.0, at: 'hat' },
+  { id: 'vuongmien', slot: 'eyes', name: 'Vương miện', price: 60, ax: 50, ay: 60, m: 0.6, at: 'hat' },
+  { id: 'tuanloc', slot: 'eyes', name: 'Bờm tuần lộc', price: 40, ax: 50, ay: 62, m: 1.1, at: 'hat' },
+  { id: 'bomno', slot: 'eyes', name: 'Bờm nơ', price: 30, ax: 50, ay: 45, m: 1.0, at: 'hat' },
+  { id: 'bittai', slot: 'eyes', name: 'Bịt tai lông', price: 35, ax: 50, ay: 14, m: 1.25, at: 'hat' },
+  { id: 'hoacuc', slot: 'hand', name: 'Hoa cúc', price: 20, ax: 38, ay: 95, m: 0.8 },
+  { id: 'keomut', slot: 'hand', name: 'Kẹo mút', price: 20, ax: 12, ay: 95, m: 0.8 },
+  { id: 'bongtim', slot: 'hand', name: 'Bóng tim', price: 25, ax: 40, ay: 97, m: 0.9 },
+  { id: 'kem', slot: 'hand', name: 'Kem ốc quế', price: 25, ax: 40, ay: 90, m: 0.7 },
+  { id: 'hopqua', slot: 'hand', name: 'Hộp quà', price: 35, ax: 50, ay: 60, m: 0.9 },
+  { id: 'dua', slot: 'hand', name: 'Đũa phép', price: 45, ax: 8, ay: 95, m: 0.9 },
+  { id: 'lixi', slot: 'hand', name: 'Bao lì xì', price: 30, ax: 50, ay: 60, m: 0.8 },
+  { id: 'giohoa', slot: 'hand', name: 'Giỏ hoa', price: 40, ax: 50, ay: 60, m: 1.0 },
+  { id: 'phaovit', slot: 'hand', name: 'Phao vịt', price: 35, ax: 50, ay: 50, m: 1.2 },
+  { id: 'gang', slot: 'hand', name: 'Găng tay len', price: 30, ax: 50, ay: 50, m: 0.9 },
+  { id: 'canhdao', slot: 'hand', name: 'Cành đào', price: 35, ax: 20, ay: 90, m: 1.0 },
+  { id: 'tatnoel', slot: 'hand', name: 'Tất Noel', price: 30, ax: 50, ay: 50, m: 0.8 },
+  { id: 'bingo', slot: 'hand', name: 'Giỏ bí ngô', price: 35, ax: 50, ay: 40, m: 0.9 },
+  { id: 'ongsao', slot: 'hand', name: 'Đèn ông sao', price: 40, ax: 50, ay: 82, m: 0.8 },
+  { id: 'banhtt', slot: 'hand', name: 'Bánh trung thu', price: 30, ax: 50, ay: 50, m: 0.7 },
+  { id: 'cupcake', slot: 'hand', name: 'Bánh kem nhỏ', price: 30, ax: 50, ay: 60, m: 0.7 },
+  { id: 'socola', slot: 'hand', name: 'Hộp sô-cô-la', price: 35, ax: 50, ay: 50, m: 0.9 },
+  { id: 'vayxuan', slot: 'body', name: 'Váy hoa xuân', price: 70, ax: 50, ay: 8, m: 1.0 },
+  { id: 'khoacxuan', slot: 'body', name: 'Áo khoác xuân', price: 70, ax: 50, ay: 8, m: 1.0 },
+  { id: 'thuythu2', slot: 'body', name: 'Đồ thủy thủ', price: 70, ax: 50, ay: 8, m: 1.0 },
+  { id: 'aohoa', slot: 'body', name: 'Áo hoa đi biển', price: 60, ax: 50, ay: 8, m: 1.0 },
+  { id: 'mangto', slot: 'body', name: 'Áo măng tô', price: 80, ax: 50, ay: 8, m: 1.0 },
+  { id: 'gile', slot: 'body', name: 'Áo len gi lê', price: 70, ax: 50, ay: 8, m: 1.0 },
+  { id: 'aophao', slot: 'body', name: 'Áo phao hồng', price: 80, ax: 50, ay: 8, m: 1.0 },
+  { id: 'aolong', slot: 'body', name: 'Áo lông cừu', price: 80, ax: 50, ay: -6, m: 0.95 },
+  { id: 'aodai', slot: 'body', name: 'Áo dài Tết', price: 90, ax: 50, ay: 8, m: 1.0 },
+  { id: 'donoel', slot: 'body', name: 'Đồ Noel', price: 90, ax: 50, ay: 8, m: 1.0 },
+  { id: 'choang', slot: 'body', name: 'Áo choàng phù thủy', price: 90, ax: 50, ay: 8, m: 1.0 },
+  { id: 'dotrungthu', slot: 'body', name: 'Đồ Trung thu', price: 90, ax: 50, ay: 8, m: 1.0 },
+  { id: 'vaysn', slot: 'body', name: 'Váy sinh nhật', price: 90, ax: 50, ay: 8, m: 1.0 },
+  // ---- 14 món SVG cũ ----
   { id: 'noel', slot: 'hat', name: 'Mũ Noel', price: 40, ax: 47, ay: 80, m: 1.1, svg: S('<path d="M14 74 C24 40 46 14 74 18 c10 2 14 12 10 22 L78 74z" fill="#e2414f"/><path d="M74 18c10 2 14 12 10 22" fill="none" stroke="#b72c3a" stroke-width="3"/><circle cx="84" cy="44" r="10" fill="#fff"/><rect x="8" y="68" width="78" height="18" rx="9" fill="#fff"/>') },
   { id: 'len', slot: 'hat', name: 'Mũ len', price: 30, ax: 50, ay: 76, m: 1, svg: S('<path d="M12 72a38 40 0 0 1 76 0z" fill="#7cc5c9"/><path d="M28 40q22-14 44 0M20 56q30-16 60 0" fill="none" stroke="#5aa9ae" stroke-width="5"/><circle cx="50" cy="24" r="11" fill="#ffd86b"/><rect x="8" y="66" width="84" height="18" rx="9" fill="#5aa9ae"/><path d="M18 70v10M30 70v10M42 70v10M54 70v10M66 70v10M78 70v10" stroke="#7cc5c9" stroke-width="4"/>') },
   { id: 'no', slot: 'hat', name: 'Nơ hồng', price: 20, ax: 50, ay: 66, m: 0.72, svg: S('<path d="M50 50 L12 26 Q4 50 12 74z" fill="#f48aa6"/><path d="M50 50 L88 26 Q96 50 88 74z" fill="#f48aa6"/><path d="M50 50 L20 34 Q16 50 20 66zM50 50 L80 34 Q84 50 80 66z" fill="#f9b4c6"/><rect x="40" y="38" width="20" height="24" rx="8" fill="#e0607f"/>') },
@@ -26,18 +88,20 @@ const ITEMS = [
   { id: 'tra', slot: 'hand', name: 'Trà sữa', price: 35, ax: 50, ay: 70, m: 0.8, svg: S('<path d="M24 30h52l-7 62H31z" fill="#f3e3cf" stroke="#c9a27a" stroke-width="3"/><path d="M27 54h46l-4 38H31z" fill="#c69468"/><circle cx="38" cy="82" r="4" fill="#5a3a2a"/><circle cx="50" cy="86" r="4" fill="#5a3a2a"/><circle cx="62" cy="81" r="4" fill="#5a3a2a"/><rect x="20" y="24" width="60" height="9" rx="4" fill="#f48aa6"/><path d="M56 26 L66 2" stroke="#f48aa6" stroke-width="6" stroke-linecap="round"/>') }
 ];
 const item = id => ITEMS.find(i => i.id === id);
+const pic = it => it.svg || `<img src="icons/do/${it.id}.webp" alt="" draggable="false">`;
 // Chỗ gắn đồ trên từng nhân vật, tính theo % khung vuông chứa hình (hình SVG 120×110 nằm giữa khung, lệch xuống 4,17%).
 // Mỗi mục: [x, y, cỡ, góc xoay]. Mũ: điểm giữa đỉnh đầu, cỡ = bề ngang mũ. Kính: điểm giữa hai mắt, cỡ = khoảng cách hai mắt.
 // Cổ: giữa cổ, cỡ = bề ngang khăn. Tay: chỗ cầm đồ, cỡ = bề ngang món đồ. Món đồ được gắn bằng điểm (ax, ay) của chính nó.
+// Áo: điểm giữa cổ áo, cỡ = bề ngang áo (phần thừa ngoài thân bị mặt nạ cắt đi).
 const ANCHOR = {
-  snake: { hat: [34, 24, 48, -14], eyes: [45, 25.7, 20.3, -16], neck: [44, 50, 40, -5], hand: [77, 52, 30, 0] },
-  dragon: { hat: [39, 18, 42, -6], eyes: [32, 40, 18, 0], neck: [44, 55, 42, 0], hand: [20, 64, 28, -10] },
-  capy: { hat: [50.8, 26, 46, 0], eyes: [50.8, 39.2, 28.3, 0], neck: [51, 67, 56, 0], hand: [84, 72, 30, 0] },
-  cat: { hat: [50, 29.5, 42, 0], eyes: [50, 50.8, 23.3, 0], neck: [50, 70, 50, 0], hand: [80, 75, 28, 0] },
-  bunny: { hat: [50, 32.5, 40, 0], eyes: [50, 59.2, 21.7, 0], neck: [50, 76, 48, 0], hand: [80, 78, 28, 0] },
-  bear: { hat: [50, 29.5, 46, 0], eyes: [50, 52.5, 26.7, 0], neck: [50, 76.5, 54, 0], hand: [82, 76, 30, 0] },
-  dog: { hat: [50, 29.5, 44, 0], eyes: [50.4, 52.5, 25.8, 0], neck: [50, 77, 52, 0], hand: [82, 76, 30, 0] },
-  chick: { hat: [50, 24.5, 42, 0], eyes: [50, 52.5, 21.7, 0], neck: [50, 74.5, 48, 0], hand: [84, 70, 26, 0] }
+  snake: { hat: [43, 12, 46, -6], eyes: [45, 23, 21, -16], neck: [44, 45, 34, -3], hand: [80, 40, 26, 0], body: [44, 44, 32, 0] },
+  dragon: { hat: [49, 17, 46, -4], eyes: [34.3, 42.6, 17.4, 0], neck: [38, 55, 34, 0], hand: [19, 64, 26, -10], body: [38, 55, 44, 0] },
+  capy: { hat: [50.8, 26, 46, 0], eyes: [50.8, 39.2, 28.3, 0], neck: [51, 67, 56, 0], hand: [80, 72, 30, 0], body: [51, 66, 76, 0] },
+  cat: { hat: [50, 29.5, 42, 0], eyes: [50, 50.8, 23.3, 0], neck: [50, 70, 50, 0], hand: [78, 75, 28, 0], body: [50, 64, 72, 0] },
+  bunny: { hat: [50, 32.5, 40, 0], eyes: [50, 59.2, 21.7, 0], neck: [50, 76, 48, 0], hand: [78, 78, 28, 0], body: [50, 70, 66, 0] },
+  bear: { hat: [50, 29.5, 46, 0], eyes: [50, 52.5, 26.7, 0], neck: [50, 80, 54, 0], hand: [79, 76, 30, 0], body: [50, 79, 74, 0] },
+  dog: { hat: [50, 29.5, 44, 0], eyes: [50.4, 52.5, 25.8, 0], neck: [50, 80, 52, 0], hand: [79, 76, 30, 0], body: [50, 79, 74, 0] },
+  chick: { hat: [50, 24.5, 42, 0], eyes: [50, 52.5, 21.7, 0], neck: [50, 74.5, 48, 0], hand: [80, 70, 26, 0], body: [50, 67, 72, 0] }
 };
 // Trên vòng tròn ảnh đại diện ở trang chủ: mũ trên đỉnh, cổ ở dưới, tay ở góc. Kính không đeo lên ảnh thật.
 const HERO = { hat: [50, 2, 37, -8], neck: [50, 98, 32, 0], hand: [6, 86, 20, -10] };
@@ -45,7 +109,9 @@ const HERO = { hat: [50, 2, 37, -8], neck: [50, 98, 32, 0], hand: [6, 86, 20, -1
 document.head.insertAdjacentHTML('beforeend', `<style>
 .wear{position:absolute;inset:0;pointer-events:none;z-index:2}
 .wear i{position:absolute;display:block;filter:drop-shadow(0 2px 2px #5a2e3826)}
-.wear i svg{display:block;width:100%;height:auto}
+.wear i svg,.wear i img{display:block;width:100%;height:auto}
+.wear .wbody{position:absolute;inset:0;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
+.wear .wbody i{filter:none}
 .closet{position:relative;background:radial-gradient(circle at 50% 70%,#fff 0 40%,#f9e1e1 75%);border-radius:28px;padding:16px;box-shadow:0 6px 20px #e07a8b1f;margin-bottom:14px;text-align:center}
 .coin{display:inline-flex;align-items:center;gap:6px;background:#fff4cf;color:#8a6200;font-weight:800;border-radius:99px;padding:4px 12px 4px 6px;font-size:15px;box-shadow:0 2px 0 #f0d98a}
 .coin svg{width:22px;height:22px}.closet .coin{position:absolute;top:14px;right:14px}
@@ -56,7 +122,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .citems{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .citem{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 6px 8px;border-radius:20px;background:var(--white);color:var(--ink);box-shadow:0 3px 0 var(--p3);border:2.5px solid transparent;min-height:0;font-weight:600;font-size:13px;line-height:1.25}
 .citem:active{box-shadow:0 1px 0 var(--p3)}.citem.on{border-color:var(--deep)}
-.citem .ci{width:56px;height:56px;display:grid;place-items:center}.citem .ci svg{width:100%;height:auto;max-height:56px}
+.citem .ci{width:56px;height:56px;display:grid;place-items:center}.citem .ci svg{width:100%;height:auto;max-height:56px}.citem .ci img{max-width:100%;max-height:56px;object-fit:contain}
 .citem .pr{font-size:12px;font-weight:700;color:#8a6200}.citem .pr.own{color:var(--soft)}.citem .pr.worn{color:var(--deeper)}
 .csec{display:flex;align-items:center;gap:8px;margin:16px 2px 8px}.csec h3{margin:0;color:var(--deeper)}.csec .meta{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.csec button{min-height:34px;padding:0 14px;font-size:14px}
 .howcoin{font-size:14px;color:var(--soft);margin:14px 4px 0;line-height:1.6}
@@ -74,17 +140,22 @@ document.querySelector('main').insertAdjacentHTML('beforeend', `
 
 const rowOf = s => rows[s] || { coins: START, owned: [], wear: {} };
 const wearOf = s => { const w = rowOf(s).wear || {}; const o = {}; SLOTS.forEach(([k]) => { if (item(w[k]) && item(w[k]).slot === k) o[k] = w[k]; }); return o; };
+function one(it, a, k, hero) {
+  // kính: hai tròng cách nhau 44% bề ngang món đồ, nên bề ngang ≈ khoảng cách hai mắt / 0,44 (thu nhỏ 10% cho đỡ to)
+  const wd = (k === 'eyes' && !it.at && !hero ? a[2] / 0.44 * 0.9 : a[2]) * it.m, ax = hero ? 50 : it.ax, ay = hero ? 50 : it.ay;
+  return `<i style="left:${a[0]}%;top:${a[1]}%;width:${wd.toFixed(1)}%;transform-origin:${ax}% ${ay}%;transform:translate(${-ax}%,${-ay}%) rotate(${a[3] || 0}deg)">${pic(it)}</i>`;
+}
 function layer(w, s, ctx) {
-  const hero = ctx === 'hero', A = hero ? HERO : (ANCHOR[Y.pet(s)] || ANCHOR.bear);
-  const out = SLOTS.map(([k]) => {
-    const it = item(w[k]), a = A[k]; if (!it || !a) return '';
-    // kính: hai tròng cách nhau 44% bề ngang món đồ, nên bề ngang ≈ khoảng cách hai mắt / 0,44 (thu nhỏ 10% cho đỡ to)
-    const wd = (k === 'eyes' && !hero ? a[2] / 0.44 * 0.9 : a[2]) * it.m, ax = hero ? 50 : it.ax, ay = hero ? 50 : it.ay;
-    return `<i style="left:${a[0]}%;top:${a[1]}%;width:${wd.toFixed(1)}%;transform-origin:${ax}% ${ay}%;transform:translate(-${ax}%,-${ay}%) rotate(${a[3] || 0}deg)">${it.svg}</i>`;
+  const hero = ctx === 'hero', pet = Y.pet(s), A = hero ? HERO : (ANCHOR[pet] || ANCHOR.bear);
+  const out = DRAW.map(k => {
+    const it = item(w[k]), a = it && A[it.at || k]; if (!it || !a) return '';
+    if (k !== 'body') return one(it, a, k, hero);
+    const m = `url(icons/m-${ANCHOR[pet] ? pet : 'bear'}.png)`;
+    return `<span class="wbody" style="-webkit-mask-image:${m};mask-image:${m}">${one(it, a, k, hero)}</span>`;
   }).join('');
   return out ? `<span class="wear">${out}</span>` : '';
 }
-Y.wearHtml = (s, ctx) => { const w = wearOf(s); if (ctx === 'hero') delete w.eyes; return layer(w, s, ctx); };
+Y.wearHtml = (s, ctx) => { const w = wearOf(s); if (ctx === 'hero') { delete w.eyes; delete w.body; } return layer(w, s, ctx); };
 
 async function loadCloset() {
   if (!Y.couple) return;
@@ -135,7 +206,7 @@ function render() {
     return `<div class="csec"><h3>${l}</h3><span class="meta">${on ? 'Đang ' + v + ': ' + Y.esc(on.name) : 'Chưa ' + v + ' gì'}</span>${on ? `<button type="button" class="soft" data-coff="${k}">Tháo</button>` : ''}</div>
     <div class="citems">${ITEMS.filter(i => i.slot === k).map(i => {
       const has = r.owned.includes(i.id), isOn = worn[k] === i.id;
-      return `<button type="button" class="citem${trying === i.id || (isOn && !trying) ? ' on' : ''}" ${has ? `data-cwear="${isOn ? '' : i.id}" data-cslot="${k}"` : `data-ctry="${i.id}"`}><span class="ci">${i.svg}</span>${Y.esc(i.name)}<span class="pr${isOn ? ' worn' : has ? ' own' : ''}">${isOn ? 'Đang ' + v : has ? 'Đã có' : i.price + ' xu'}</span></button>`;
+      return `<button type="button" class="citem${trying === i.id || (isOn && !trying) ? ' on' : ''}" ${has ? `data-cwear="${isOn ? '' : i.id}" data-cslot="${k}"` : `data-ctry="${i.id}"`}><span class="ci">${pic(i)}</span>${Y.esc(i.name)}<span class="pr${isOn ? ' worn' : has ? ' own' : ''}">${isOn ? 'Đang ' + v : has ? 'Đã có' : i.price + ' xu'}</span></button>`;
     }).join('')}</div>`;
   }).join('');
 }
@@ -153,7 +224,7 @@ document.addEventListener('click', async e => {
     return;
   }
   if ('cwear' in d || d.coff) {
-    // mỗi mục (mũ, kính, cổ, tay) chỉ giữ 1 món: đeo món mới là thay món cũ cùng mục
+    // mỗi mục (mũ, kính & cài tóc, cổ, áo, tay) chỉ giữ 1 món: đeo món mới là thay món cũ cùng mục
     const r = rowOf(Y.me), k = d.coff || d.cslot || (item(trying) || {}).slot, it = item(d.cwear || (r.wear || {})[k]); if (!k || !it) return;
     const w = { ...(r.wear || {}) }; if (d.cwear) w[k] = it.id; else delete w[k];
     if (await save({ wear: w })) { trying = null; render(); Y.renderHero(); Y.toast(d.cwear ? 'Đã đổi sang ' + it.name : 'Đã tháo ' + it.name); }

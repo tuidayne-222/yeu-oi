@@ -11,7 +11,7 @@ Thêm từ 16/12/2026:
 - **Nhờ mua**: nhờ người kia mua đồ (ảnh, ghi chú, loại, cần gấp), đánh dấu đã mua.
 - **100 điều muốn làm cùng nhau**: danh sách chung, vòng tiến độ, mốc 10/20/…/100.
 - **Cùng nhau**: 12 trò chơi hai người (Caro, Nối chấm, Bắn tàu, Đoán chữ, Thả 4, Cờ lật, Bốc que, Sudoku, Tìm số, Cao bồi, Lật hình, Oẳn tù tì), tỉ số, chat trong ván. Trò "cùng lúc" rời ra vẫn chơi tiếp được.
-- **Tủ đồ**: kiếm xu khi chơi và dùng app, đổi phụ kiện đeo cho nhân vật. Chia 4 mục (Mũ, Kính, Cổ, Tay), mỗi mục mặc được 1 món.
+- **Tủ đồ**: kiếm xu khi chơi và dùng app, đổi phụ kiện đeo cho nhân vật. Chia 5 mục (Mũ, Kính & cài tóc, Cổ, Áo, Tay) với 72 món, có đồ theo mùa và ngày lễ (Tết, Trung thu, Halloween, Noel, sinh nhật). Mỗi mục mặc được 1 món.
 - **Chuông hoạt động** và thông báo đẩy cho từng việc trên.
 
 ## 1. Tạo Supabase (khoảng 5 phút, miễn phí)
