@@ -43,6 +43,26 @@ body:not([data-screen=app]) .nav,body:not([data-screen=app]) .hb .ib,body:not([d
 </style>
 </head>
 <body>
+<div id="intro" role="button" aria-label="Vào app">
+  <div class="duo">
+    <video src="icons/v/snake.mp4" poster="icons/w/snake-0.jpg" autoplay muted loop playsinline preload="auto"></video>
+    <svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.1 5.3 3 1.7-1.9 3.2-3 5.3-3 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg>
+    <video src="icons/v/dragon.mp4" poster="icons/w/dragon-0.jpg" autoplay muted loop playsinline preload="auto"></video>
+  </div>
+  <h1>Yêu ơi</h1><p>Chạm để vào</p>
+</div>
+<script>
+// Màn chào: hiện khoảng 3 giây mỗi lần mở app, chạm để bỏ qua. Test tự động (webdriver) bỏ qua, trừ khi có ?intro=1
+(function () {
+  var el = document.getElementById('intro');
+  if (navigator.webdriver && !/[?&]intro=1/.test(location.search)) { el.remove(); return; }
+  var done = false;
+  function close() { if (done) return; done = true; el.classList.add('out'); setTimeout(function () { el.remove(); }, 600); }
+  el.addEventListener('click', close);
+  el.querySelectorAll('video').forEach(function (v) { var p = v.play && v.play(); if (p && p.catch) p.catch(function () {}); });
+  setTimeout(close, 3200);
+})();
+</script>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="hrt" viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.1 5.3 3 1.7-1.9 3.2-3 5.3-3 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></symbol>
   <symbol id="capy" viewBox="0 0 120 110">
@@ -200,6 +220,15 @@ body.fxoff #homeTop,body.fxoff #bellBtn{display:none}
 .mini{min-height:36px;padding:0 14px;font-size:14px}
 .alert{display:flex;gap:12px;align-items:center;background:var(--deep);color:#fff;border-radius:22px;padding:12px 16px;margin-bottom:12px}
 .alert b{font-family:"Baloo 2",sans-serif;font-size:24px;white-space:nowrap}
+/* màn chào khi mở app: rắn & rồng chuyển động (clip từ video) */
+#intro{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:linear-gradient(180deg,var(--p1),var(--p4));transition:opacity .5s ease;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#intro.out{opacity:0;pointer-events:none}
+#intro .duo{display:flex;align-items:center;gap:6px}
+#intro video{width:min(38vw,170px);height:min(38vw,170px);border-radius:50%;object-fit:cover;border:5px solid #fff;box-shadow:0 8px 22px rgba(201,84,104,.25);background:#fff}
+#intro svg{width:34px;height:34px;fill:var(--deep);animation:introBeat 1s ease-in-out infinite}
+#intro h1{margin:4px 0 0;font:800 40px/1 "Baloo 2",sans-serif;color:var(--deeper)}
+#intro p{margin:0;color:var(--soft);font-weight:600;font-size:14px}
+@keyframes introBeat{0%,100%{transform:scale(1)}50%{transform:scale(1.2)}}
 </style>
 <main>
 <section class="page" id="p-load"><div class="emptybox" style="padding-top:60px"><img class="art cut" src="icons/snake-cut.png" alt=""><p id="loadMsg">Đang mở…</p><button type="button" id="retry" hidden>Thử lại</button></div></section>

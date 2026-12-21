@@ -1,6 +1,6 @@
 // Yêu ơi – service worker: mở app nhanh và offline, dữ liệu vẫn lấy từ Supabase khi có mạng.
 // Chỉ quản lý cache tên 'yeu-oi-*' để không ảnh hưởng app khác trên cùng tuidayne-222.github.io.
-const CACHE = 'yeu-oi-v28';
+const CACHE = 'yeu-oi-v29';
 const MEDIA = 'yeu-oi-media'; // ảnh và font: giữ qua các lần cập nhật
 const SHELL = ['./', './index.html', './app.js', './fx-home.js', './fx-lists.js', './fx-closet.js', './fx-games.js', './config.js', './vendor/supabase.js', './manifest.webmanifest', './widget-loader.js', './icons/snake.png', './icons/dragon.png', './icons/snake-cut.png', './icons/dragon-cut.png', './icons/capy.png', './icons/cat.png', './icons/bunny.png', './icons/bear.png', './icons/dog.png', './icons/chick.png',
   './icons/m-snake.png', './icons/m-dragon.png', './icons/m-capy.png', './icons/m-cat.png', './icons/m-bunny.png', './icons/m-bear.png', './icons/m-dog.png', './icons/m-chick.png',
@@ -14,6 +14,7 @@ self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET') return;
   if (/\.mobileconfig$/i.test(u.pathname)) return; // để iOS tải hồ sơ trực tiếp
+  if (/\.mp4$/i.test(u.pathname)) return; // video màn chào: để trình duyệt tự tải (iOS cần trả lời theo từng đoạn)
   if (u.origin === location.origin) {
     // Network first để luôn có bản mới, offline thì dùng bản đã lưu.
     // cache:'no-cache' bắt trình duyệt hỏi lại GitHub Pages, tránh bộ nhớ HTTP 10 phút (max-age=600) trả bản cũ.

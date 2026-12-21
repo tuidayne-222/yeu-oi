@@ -84,6 +84,8 @@ Cách xử lý hiện tại:
 - Bố cục: người kia bên trái, mình bên phải. Tâm trạng chưa đặt thì không hiện.
 - Sửa `widget-core.js` rồi push là xong. Đại Ka mở Scriptable chạy "Yêu ơi" 1 lần để thấy ngay. Chỉ sửa `widget-loader.js` hoặc cấu trúc CFG mới phải dán lại code.
 
+**Màn chào khi mở app** (`#intro` đầu `index.html`): 2 clip `icons/v/snake.mp4`, `icons/v/dragon.mp4` (360×360, không tiếng, lặp), hiện khoảng 3,2 giây, chạm để bỏ qua. Test tự động bỏ qua màn chào; muốn thử thì mở `index.html?intro=1`. Service worker không cache file `.mp4` (iOS cần tải video theo từng đoạn); mất mạng thì hiện ảnh tĩnh `icons/w/*-0.jpg`.
+
 ## 5. Service worker và cập nhật
 
 - Tên cache **luôn có tiền tố**: `CACHE = 'yeu-oi-vN'`, ảnh/font ở `MEDIA = 'yeu-oi-media'`.
