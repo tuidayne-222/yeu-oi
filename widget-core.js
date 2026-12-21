@@ -31,6 +31,9 @@ const PRESETS = ["snake", "dragon", "capy", "cat", "bunny", "bear", "dog", "chic
 const RASTER = ["snake", "dragon"]; // ảnh vẽ tay full khung -> cắt tròn như ảnh thật
 const petKey = (g, av) => { const k = typeof av === "string" && av.startsWith("preset:") ? av.slice(7) : null; return PRESETS.includes(k) ? k : g === "nu" ? "dragon" : "snake"; };
 const petUrl = (g, av) => APP_URL + "icons/" + petKey(g, av) + ".png";
+// Rắn/rồng: 8 khung cắt từ video, mỗi lần widget làm mới đổi 1 khung (iOS không cho widget chạy video)
+const FRAMES = 8, FRAME_MS = 15 * 60 * 1000, frameNo = Math.floor(Date.now() / FRAME_MS) % FRAMES;
+const animUrl = (g, av) => RASTER.includes(petKey(g, av)) ? APP_URL + "icons/w/" + petKey(g, av) + "-" + frameNo + ".jpg" : null;
 
 /* ---------- ngày ---------- */
 const pad = n => String(n).padStart(2, "0");
@@ -275,7 +278,7 @@ const d = live && live.start_date ? {
 } : live;
 const w = new ListWidget();
 w.url = CFG.link ? APP_URL + "?link=" + encodeURIComponent(CFG.link) : APP_URL;   // bấm widget: Safari tự vào đúng hồ sơ
-const tm = today(); tm.setDate(tm.getDate() + 1); w.refreshAfterDate = new Date(Math.min(tm.getTime(), Date.now() + 30 * 60 * 1000));
+const tm = today(); tm.setDate(tm.getDate() + 1); w.refreshAfterDate = new Date(Math.min(tm.getTime(), Date.now() + FRAME_MS));
 
 const bgPhoto = await loadImg(photoUrl(d && d.bg));
 w.backgroundImage = background(bgPhoto, W, H);
@@ -292,7 +295,7 @@ if (!d || !d.start_date) {
   const [p1, p2] = ME ? [P(ME === "p1" ? "p2" : "p1"), P(ME)] : [P("p1"), P("p2")];
   const names = { p1: P("p1").name, p2: P("p2").name };
   const upcoming = specialDays(d, start, names), due = upcoming.filter(o => o.left <= o.remind);
-  const imgOf = async p => { const ph = await loadImg(photoUrl(p.avatar)); return ph ? [ph, false] : [await loadImg(petUrl(p.gender, p.avatar)), !RASTER.includes(petKey(p.gender, p.avatar))]; };
+  const imgOf = async p => { const ph = await loadImg(photoUrl(p.avatar)); if (ph) return [ph, false]; const an = await loadImg(animUrl(p.gender, p.avatar)); return an ? [an, false] : [await loadImg(petUrl(p.gender, p.avatar)), !RASTER.includes(petKey(p.gender, p.avatar))]; };
 
   if (fam === "small") {
     w.setPadding(4, 6, 10, 6);

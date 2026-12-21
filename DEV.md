@@ -80,6 +80,7 @@ Cách xử lý hiện tại:
 - Dữ liệu sống lấy qua RPC `widget_info(p_code)` (grant cho anon): ngày yêu, ảnh nền, tên, avatar, tâm trạng, ngày đặc biệt. Mất mạng thì dùng `CFG.fallback` và ảnh đã lưu.
 - Ba cỡ: nhỏ 158×158, vừa 338×158, lớn 338×354. Khi có ngày đặc biệt sắp tới, cỡ vừa hiện thanh nhắc, tiêu đề dài rút gọn còn 12 ký tự (`reminderChip`).
 - Trái tim đếm ngày vẽ bằng `DrawContext` (`heartBadge`). Widget **không chạy được hiệu ứng động**, đây là giới hạn của iOS.
+- Rắn/rồng trên widget (khi chưa có ảnh đại diện riêng): 8 khung cắt từ 2 video Gemini, nằm ở `icons/w/snake-0..7.jpg`, `dragon-0..7.jpg` (300×300). Mỗi 15 phút đổi 1 khung (`frameNo`), widget hẹn làm mới sau 15 phút (iOS tự quyết lúc làm mới thật). Tải khung lỗi thì dùng lại `icons/snake.png` / `dragon.png`.
 - Bố cục: người kia bên trái, mình bên phải. Tâm trạng chưa đặt thì không hiện.
 - Sửa `widget-core.js` rồi push là xong. Đại Ka mở Scriptable chạy "Yêu ơi" 1 lần để thấy ngay. Chỉ sửa `widget-loader.js` hoặc cấu trúc CFG mới phải dán lại code.
 

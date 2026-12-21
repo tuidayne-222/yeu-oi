@@ -23,6 +23,7 @@ def b64(p):
 icons = ROOT / "icons"
 IMAGES = {f.name: b64(f) for f in icons.glob("*.png")}
 IMAGES["bg.jpg"] = b64(icons / "icon-512.png")
+IMAGES.update({f.name: "data:image/jpeg;base64," + base64.b64encode(f.read_bytes()).decode() for f in (icons / "w").glob("*.jpg")})  # khung rắn/rồng từ video
 
 soon = (date.today() + timedelta(days=2)).isoformat()
 CFG = {  # giống CFG trong code widget Đại Ka dán vào Scriptable (dữ liệu mẫu)
