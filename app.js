@@ -121,8 +121,21 @@ function tick() {
   if (now < s) y = mo = d = 0;
   $('clock').innerHTML = [[y,'năm'],[mo,'tháng'],[d,'ngày'],[now.getHours(),'giờ'],[now.getMinutes(),'phút'],[now.getSeconds(),'giây']].map(([v, l]) => `<div><b>${pad(v)}</b><i>${l}</i></div>`).join('');
 }
+// iOS có thể dừng video khi app vào nền hoặc khi chưa tương tác: gọi play() lại
+const playHero = () => document.querySelectorAll('#p-dem-ngay video.mas').forEach(v => { const p = v.play(); if (p && p.catch) p.catch(() => {}); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) playHero(); });
+['touchstart', 'click'].forEach(ev => document.addEventListener(ev, playHero, { once: true, passive: true }));
 function renderHero() {
-  heroOrder().forEach((s, i) => { $('av' + (i + 1)).innerHTML = avHtml(s) + (YO.wearHtml ? YO.wearHtml(s, 'hero') : ''); $('n' + (i + 1)).textContent = nameOf(s); });
+  heroOrder().forEach((s, i) => {
+    const el = $('av' + (i + 1)), wear = YO.wearHtml ? YO.wearHtml(s, 'hero') : '', k = pet(s);
+    // Rắn/rồng (chưa có ảnh đại diện): chạy clip lặp; giữ nguyên video đang chạy khi vẽ lại để không bị khựng
+    if (!imgUrl(prof[s]?.avatar) && RASTER.includes(k)) {
+      const v = el.querySelector('video.mas');
+      if (v && v.dataset.k === k) { [...el.children].forEach(c => c !== v && c.remove()); el.insertAdjacentHTML('beforeend', wear); }
+      else { el.innerHTML = `<video class="mas" data-k="${k}" src="icons/v/${k}.mp4" poster="icons/v/${k}.jpg" autoplay muted loop playsinline preload="auto" disablepictureinpicture></video>` + wear; playHero(); }
+    } else el.innerHTML = avHtml(s) + wear;
+    $('n' + (i + 1)).textContent = nameOf(s);
+  });
   fitHero();
   $('sinceBtn').textContent = okDate(couple?.start_date) ? 'Yêu nhau từ ' + fmt(couple.start_date) : 'Bấm để đặt ngày bắt đầu yêu';
   const bg = imgUrl(couple?.bg);

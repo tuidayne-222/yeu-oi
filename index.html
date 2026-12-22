@@ -45,9 +45,9 @@ body:not([data-screen=app]) .nav,body:not([data-screen=app]) .hb .ib,body:not([d
 <body>
 <div id="intro" role="button" aria-label="Vào app">
   <div class="duo">
-    <video src="icons/v/snake.mp4" poster="icons/w/snake-0.jpg" autoplay muted loop playsinline preload="auto"></video>
+    <video src="icons/v/snake.mp4" poster="icons/v/snake.jpg" autoplay muted loop playsinline preload="auto"></video>
     <svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.1 5.3 3 1.7-1.9 3.2-3 5.3-3 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg>
-    <video src="icons/v/dragon.mp4" poster="icons/w/dragon-0.jpg" autoplay muted loop playsinline preload="auto"></video>
+    <video src="icons/v/dragon.mp4" poster="icons/v/dragon.jpg" autoplay muted loop playsinline preload="auto"></video>
   </div>
   <h1>Yêu ơi</h1><p>Chạm để vào</p>
 </div>
@@ -201,7 +201,7 @@ body.fxoff #homeTop,body.fxoff #bellBtn{display:none}
 .pair{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:4px}
 .who{display:flex;flex-direction:column;align-items:center;text-align:center}
 .av{position:relative;width:clamp(84px,24vw,112px);aspect-ratio:1;border-radius:50%;border:4px solid #fff;background:var(--p2);box-shadow:0 6px 16px #c9546833;overflow:visible}
-.av img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+.av img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}.av video.mas{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;background:var(--p2);pointer-events:none}
 .av>svg.mas{width:100%;height:100%;padding:8px}
 .av .pet{position:absolute;right:-14px;bottom:-10px;width:46px;height:42px;filter:drop-shadow(0 2px 2px #0002)}.av img.pet{right:-16px;bottom:-12px;width:50px;height:50px;border-radius:0;object-fit:contain}
 .who b{font-family:"Baloo 2",sans-serif;font-size:20px;margin-top:8px;height:26px;line-height:26px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;display:block}

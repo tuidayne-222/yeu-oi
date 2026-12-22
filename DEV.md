@@ -84,7 +84,7 @@ Cách xử lý hiện tại:
 - Bố cục: người kia bên trái, mình bên phải. Tâm trạng chưa đặt thì không hiện.
 - Sửa `widget-core.js` rồi push là xong. Đại Ka mở Scriptable chạy "Yêu ơi" 1 lần để thấy ngay. Chỉ sửa `widget-loader.js` hoặc cấu trúc CFG mới phải dán lại code.
 
-**Màn chào khi mở app** (`#intro` đầu `index.html`): 2 clip `icons/v/snake.mp4`, `icons/v/dragon.mp4` (360×360, không tiếng, lặp), hiện khoảng 3,2 giây, chạm để bỏ qua. Test tự động bỏ qua màn chào; muốn thử thì mở `index.html?intro=1`. Service worker không cache file `.mp4` (iOS cần tải video theo từng đoạn); mất mạng thì hiện ảnh tĩnh `icons/w/*-0.jpg`.
+**Màn chào khi mở app** (`#intro` đầu `index.html`): 2 clip `icons/v/snake.mp4`, `icons/v/dragon.mp4` (360×360, không tiếng, lặp), hiện khoảng 3,2 giây, chạm để bỏ qua. Test tự động bỏ qua màn chào; muốn thử thì mở `index.html?intro=1`. Cùng 2 clip này chạy trong ô tròn rắn/rồng ở trang Đếm ngày (`renderHero`, khi người đó chưa đặt ảnh đại diện); vẽ lại thì giữ nguyên video đang chạy. Clip dài 8,8 giây, đã trộn mờ 1,2 giây cuối vào đầu để nối vòng không giật (làm lại bằng lệnh ffmpeg `trim` + `xfade` + `concat`). Service worker không cache file `.mp4` (iOS cần tải video theo từng đoạn); mất mạng thì hiện ảnh `icons/v/*.jpg` (khung đầu của clip).
 
 ## 5. Service worker và cập nhật
 
