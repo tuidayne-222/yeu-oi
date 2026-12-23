@@ -1,6 +1,6 @@
 // Yêu ơi – service worker: mở app nhanh và offline, dữ liệu vẫn lấy từ Supabase khi có mạng.
 // Chỉ quản lý cache tên 'yeu-oi-*' để không ảnh hưởng app khác trên cùng tuidayne-222.github.io.
-const CACHE = 'yeu-oi-v30';
+const CACHE = 'yeu-oi-v31';
 const MEDIA = 'yeu-oi-media'; // ảnh và font: giữ qua các lần cập nhật
 const SHELL = ['./', './index.html', './app.js', './fx-home.js', './fx-lists.js', './fx-closet.js', './fx-games.js', './config.js', './vendor/supabase.js', './manifest.webmanifest', './widget-loader.js', './icons/snake.png', './icons/dragon.png', './icons/v/snake.jpg', './icons/v/dragon.jpg', './icons/snake-cut.png', './icons/dragon-cut.png', './icons/capy.png', './icons/cat.png', './icons/bunny.png', './icons/bear.png', './icons/dog.png', './icons/chick.png',
   './icons/m-snake.png', './icons/m-dragon.png', './icons/m-capy.png', './icons/m-cat.png', './icons/m-bunny.png', './icons/m-bear.png', './icons/m-dog.png', './icons/m-chick.png',

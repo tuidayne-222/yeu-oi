@@ -85,6 +85,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .gpage .ghd{display:flex;align-items:center;gap:10px;margin-bottom:10px}.gpage .ghd svg{width:44px;height:44px;flex:none}.gpage .ghd h2{margin:0;font-size:24px}
 .gst{text-align:center;font-weight:700;color:var(--deeper);margin:4px 0 10px;min-height:26px}.gst.me{color:#fff;background:var(--deep);border-radius:99px;padding:4px 14px}
 .gboard{padding:8px;margin-bottom:12px}
+.gsub{margin:0 0 8px;padding:10px 12px;border-radius:14px;background:#e9f8ee;color:#2f7a4b;font-weight:700;font-size:14px;line-height:1.35;display:flex;align-items:center;gap:10px}.gsub:empty{display:none}.gsub.err{background:#ffe3e6;color:#b3323f}.gsub span{flex:1;min-width:0}.gsub button{flex:none;padding:8px 12px;font-size:14px}
 .caro{display:grid;grid-template-columns:repeat(13,1fr);gap:0;border-radius:14px;overflow:hidden;border:2px solid var(--p4);background:#fffdfd}
 .caro button{aspect-ratio:1;min-height:0;padding:0;border-radius:0;box-shadow:none;background:transparent;border-right:1px solid #f3d3d8;border-bottom:1px solid #f3d3d8;color:var(--deeper);font:800 clamp(14px,4.6vw,20px)/1 "Baloo 2",sans-serif;display:grid;place-items:center}
 .caro button.o{color:#7a55c4}.caro button.last{background:#fff1c4}.caro button.win{background:#ffd9e1}
@@ -519,7 +520,7 @@ const peers = i => { const r = Math.floor(i / 6), c = i % 6, br = r - r % 2, bc 
 // Lưu tiến độ trên máy để rời app (gọi điện, chuyển app) quay lại vẫn chơi tiếp. Đồng hồ vẫn chạy khi rời đi.
 const RK = id => 'yeu-oi-race-' + id;
 const raceLoad = id => { try { return JSON.parse(localStorage.getItem(RK(id)) || 'null'); } catch (e) { return null; } };
-const raceSave = () => { if (!race || race.kind === 'cowboy' || race.sent) return; try { localStorage.setItem(RK(race.id), JSON.stringify({ w0: race.w0, pen: race.pen, val: race.val, next: race.next, got: race.got })); } catch (e) {} };
+const raceSave = () => { if (!race || race.kind === 'cowboy') return; try { localStorage.setItem(RK(race.id), JSON.stringify({ w0: race.w0, pen: race.pen, val: race.val, next: race.next, got: race.got, tDone: race.tDone || 0 })); } catch (e) {} };
 const raceDrop = id => { try { localStorage.removeItem(RK(id)); } catch (e) {} };
 function raceStart() {
   const s = st(cur), k = cur.kind, sv = k === 'cowboy' ? null : raceLoad(cur.id), w0 = sv && sv.w0 > 0 && sv.w0 <= Date.now() ? sv.w0 : Date.now();
@@ -530,6 +531,7 @@ function raceStart() {
   raceSave();
   if (k === 'cowboy') { const r = mul(s.seed); race.waits = [0, 1, 2].map(() => 1500 + Math.floor(r() * 2500)); race.round = 0; race.times = []; cowWait(); }
   renderGame(); tickTimer();
+  if (k === 'sudoku' && sudoSolved()) raceDone(sv && +sv.tDone > 0 ? +sv.tDone : performance.now() - race.t0);
 }
 function tickTimer() {
   clearInterval(race && race.iv); if (!race || race.kind === 'cowboy') return;
@@ -558,10 +560,11 @@ function numTap(n) {
   if (n === race.next) { race.next++; raceSave(); const b = document.querySelector(`[data-num="${n}"]`); if (b) { b.classList.add('done'); b.disabled = true; } const nx = $('gNext'); if (nx) nx.textContent = race.next <= 25 ? 'Tìm số ' + race.next : 'Xong!'; if (race.next > 25) raceDone(performance.now() - race.t0 + race.pen); }
   else { race.pen += 1000; raceSave(); const g = document.querySelector('.nums'); if (g) { g.classList.remove('shake'); void g.offsetWidth; g.classList.add('shake'); } try { navigator.vibrate && navigator.vibrate(30); } catch (e) {} }
 }
+const sudoSolved = () => !!race && race.kind === 'sudoku' && race.val.every((x, i) => x && peers(i).every(p => race.val[p] !== x));
 function sudoSet(v) {
-  if (!race || race.kind !== 'sudoku' || sel < 0 || race.giv[sel]) return;
+  if (!race || race.kind !== 'sudoku' || race.sent || sel < 0 || race.giv[sel]) return;
   race.val[sel] = v; raceSave(); paintSudo();
-  if (race.val.every((x, i) => x && peers(i).every(p => race.val[p] !== x))) raceDone(performance.now() - race.t0);
+  if (sudoSolved()) raceDone(performance.now() - race.t0);
 }
 function paintSudo() {
   const el = $('gSudo'); if (!el || !race) return;
@@ -584,11 +587,26 @@ function paintMemo() {
     return `<button type="button" data-memo="${i}" class="${got ? 'got' : up ? 'up' : 'back'}" aria-label="Thẻ ${i + 1}">${up ? FACES[f] : '<svg viewBox="0 0 24 24"><use href="#hrt"/></svg>'}</button>`; }).join('');
   const nx = $('gNext'); if (nx) nx.textContent = 'Đã tìm ' + race.got.length / 2 + ' / 8 cặp';
 }
+// iPhone mở lại app từ nền đôi khi làm lệnh gửi treo mãi: đặt hạn chờ, báo rõ trên bảng và cho nộp lại
+const withTimeout = (p, ms) => Promise.race([Promise.resolve(p), new Promise((_, rej) => setTimeout(() => rej(new Error('Mạng chậm, chưa gửi được')), ms))]);
+function subMsg(text, err) {
+  const el = $('gSubmit'); if (!el) return;
+  el.className = 'gsub' + (err ? ' err' : '');
+  el.innerHTML = text ? `<span>${Y.esc(text)}</span>${err ? '<button type="button" data-resend="1">Nộp lại</button>' : ''}` : '';
+}
 async function raceDone(ms) {
-  if (!race || race.sent) return; race.sent = true; clearInterval(race.iv); clearTimeout(race.to);
-  const id = race.id, t = Math.round(ms);
-  const { error } = await Y.sb.rpc('game_mine', { p_id: id, p_data: { t, at: Date.now() } });
-  if (error) { Y.fail(error); race.sent = false; return; }
+  if (!race || race.sending) return;
+  clearInterval(race.iv); clearTimeout(race.to);
+  if (!race.tDone) race.tDone = Math.round(ms);
+  race.sent = true; race.sending = true; raceSave();
+  const id = race.id, t = race.tDone, tm = $('gTime'); if (tm) tm.textContent = fmtT(t);
+  subMsg('Đúng hết rồi! Đang nộp kết quả…');
+  let error = null;
+  try { ({ error } = await withTimeout(Y.sb.rpc('game_mine', { p_id: id, p_data: { t, at: Date.now() } }), 15000)); } catch (e) { error = e; }
+  if (!race || race.id !== id) return;
+  race.sending = false;
+  if (error && /kết thúc/i.test(error.message || '')) error = null; // ván đã xong ở máy kia: tải lại là thấy kết quả
+  if (error) { subMsg('Bạn giải đúng rồi (' + fmtT(t) + ') nhưng chưa nộp được: ' + Y.errText(error), true); return; }
   raceDrop(id); race = null; Y.toast('Xong trong ' + fmtT(t));
   const g = await loadOne(id); if (cur && cur.id === id && g) cur = g;
   await settle(g); renderGame(); renderHub(); badge();
@@ -605,7 +623,7 @@ function raceView(g) {
   const mineR = myRes(g), hisR = hisRes(g), n = Y.esc(nm(other()));
   if (race && race.id === g.id) {
     if (g.kind === 'cowboy') return `<div class="card gboard"><button type="button" class="cow" id="gCow" data-cow="1"></button></div>`;
-    const top = `<div class="timer"><span id="gNext">${g.kind === 'numbers' ? 'Tìm số ' + race.next : g.kind === 'memo' ? 'Tìm 8 cặp giống nhau' : 'Mỗi hàng, cột, khối: 1–6 không trùng'}</span><b id="gTime">${fmtT(performance.now() - race.t0 + race.pen)}</b></div>`;
+    const top = `<div class="gsub" id="gSubmit"></div><div class="timer"><span id="gNext">${g.kind === 'numbers' ? 'Tìm số ' + race.next : g.kind === 'memo' ? 'Tìm 8 cặp giống nhau' : 'Mỗi hàng, cột, khối: 1–6 không trùng'}</span><b id="gTime">${fmtT(performance.now() - race.t0 + race.pen)}</b></div>`;
     if (g.kind === 'numbers') return `<div class="card gboard">${top}<div class="nums">${race.grid.map(x => `<button type="button" data-num="${x}" class="${x < race.next ? 'done' : ''}"${x < race.next ? ' disabled' : ''}>${x}</button>`).join('')}</div></div>`;
     if (g.kind === 'memo') return `<div class="card gboard">${top}<div class="memo" id="gMemo"></div></div>`;
     return `<div class="card gboard">${top}<div class="sudo" id="gSudo"></div><div class="npad">${[1, 2, 3, 4, 5, 6].map(x => `<button type="button" data-pad="${x}">${x}</button>`).join('')}<button type="button" class="del" data-pad="0" aria-label="Xoá số">⌫</button></div></div>`;
@@ -658,7 +676,7 @@ async function openGame(id) {
 }
 
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-gnew],[data-caro],[data-dot],[data-ship],[data-reship],[data-key],[data-start],[data-num],[data-sudo],[data-pad],[data-cow],[data-gquit],[data-gq],[data-four],[data-flip],[data-nim],[data-rps],[data-memo]'); if (!t || !Y.couple) return;
+  const t = e.target.closest('[data-gnew],[data-caro],[data-dot],[data-ship],[data-reship],[data-key],[data-start],[data-num],[data-sudo],[data-pad],[data-cow],[data-gquit],[data-gq],[data-four],[data-flip],[data-nim],[data-rps],[data-memo],[data-resend]'); if (!t || !Y.couple) return;
   const d = t.dataset;
   if (d.gnew) { openNew(d.gnew); return; }
   if (d.caro) { caroMove(+d.caro); return; }
@@ -668,6 +686,7 @@ document.addEventListener('click', e => {
   if (d.key) { wordGuess(d.key); return; }
   if (d.start) { raceStart(); return; }
   if (d.num) { numTap(+d.num); return; }
+  if (d.resend) { if (race && race.tDone) raceDone(race.tDone); return; }
   if (d.sudo) { sel = +d.sudo; paintSudo(); return; }
   if (d.pad) { sudoSet(+d.pad); return; }
   if (d.cow) { cowTap(); return; }
@@ -682,6 +701,7 @@ document.addEventListener('click', e => {
     commit(st(cur), { status: 'cancel', turn: null, winner: null }).then(ok => { if (ok) Y.toast('Đã bỏ ván'); });
   }
 });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && race && race.tDone && !race.sending) raceDone(race.tDone); });
 // Cao bồi: bắt chạm sớm nhất có thể
 document.addEventListener('pointerdown', e => { if (race && race.kind === 'cowboy' && e.target.closest('#gCow')) { e.preventDefault(); cowTap(); } });
 document.addEventListener('click', e => { if (e.target.closest('#gCow')) e.stopImmediatePropagation(); }, true);

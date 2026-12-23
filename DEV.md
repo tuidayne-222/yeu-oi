@@ -86,6 +86,8 @@ Cách xử lý hiện tại:
 
 **Màn chào khi mở app** (`#intro` đầu `index.html`): 2 clip `icons/v/snake.mp4`, `icons/v/dragon.mp4` (360×360, không tiếng, lặp), hiện khoảng 3,2 giây, chạm để bỏ qua. Test tự động bỏ qua màn chào; muốn thử thì mở `index.html?intro=1`. Cùng 2 clip này chạy trong ô tròn rắn/rồng ở trang Đếm ngày (`renderHero`, khi người đó chưa đặt ảnh đại diện); vẽ lại thì giữ nguyên video đang chạy. Clip dài 8,8 giây, đã trộn mờ 1,2 giây cuối vào đầu để nối vòng không giật (làm lại bằng lệnh ffmpeg `trim` + `xfade` + `concat`). Service worker không cache file `.mp4` (iOS cần tải video theo từng đoạn); mất mạng thì hiện ảnh `icons/v/*.jpg` (khung đầu của clip).
 
+**Nộp kết quả game cùng lúc** (`raceDone` trong `fx-games.js`): lệnh `game_mine` có hạn chờ 15 giây (iPhone mở lại app từ nền đôi khi làm lệnh gửi treo mãi). Quá hạn hoặc lỗi thì hiện dòng đỏ trên bảng kèm nút **Nộp lại**, quay lại app cũng tự nộp lại. Thời gian xong (`tDone`) được lưu trên máy nên nộp lại không tính thêm giờ. Sudoku đã điền đủ mà chưa nộp thì bấm "Chơi tiếp" là nộp luôn. Test: `python3 tests/sudoku_test.py`.
+
 ## 5. Service worker và cập nhật
 
 - Tên cache **luôn có tiền tố**: `CACHE = 'yeu-oi-vN'`, ảnh/font ở `MEDIA = 'yeu-oi-media'`.
